@@ -39,19 +39,22 @@ http://localhost:3000/drivers.
 
 ## Settings
 
-Everything works without settings. To change them, copy `.env.example` to `.env`
-and restart.
+Only the map needs a setting: a Mapbox token. Copy `.env.example` to `.env`, add the
+public token (it starts with `pk.`) from your
+[Mapbox account](https://account.mapbox.com/access-tokens/) and restart.
 
 | Setting           | Default                         | Purpose                              |
 | ----------------- | ------------------------------- | ------------------------------------ |
 | `PORT`            | `3000`                          | Backend port                         |
 | `DRIVER_TOKEN`    | empty                           | Driver token, off when empty         |
 | `DASHBOARD_TOKEN` | empty                           | Dashboard token, off when empty      |
+| `DASHBOARD_MAPBOX_TOKEN` | empty                    | Mapbox token, needed for the map     |
 | `DRIVER_COUNT`    | `5`                             | Simulated drivers, from 1 to 100     |
 | `BACKEND_WS_URL`  | `ws://localhost:3000/ws/driver` | Where the simulator sends locations  |
 
 Anyone who can open the dashboard can read its token. That is why it is separate
-from the driver token: it only allows watching, not sending locations.
+from the driver token: it only allows watching, not sending locations. The Mapbox
+token is visible too, so in production it must be limited to your own website.
 
 ## How the dashboard behaves
 
