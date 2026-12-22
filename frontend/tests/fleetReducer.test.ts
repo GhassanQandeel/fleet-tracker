@@ -1,4 +1,4 @@
-import type { DriverState, ServerMessage } from "@fleet/shared";
+import type { DriverState, DriverTrail, ServerMessage } from "@fleet/shared";
 import { describe, expect, it } from "vitest";
 import { fleetReducer, initialFleetState, type FleetState } from "../src/state/fleetReducer";
 
@@ -12,8 +12,11 @@ function receive(state: FleetState, message: ServerMessage, receivedAt = NOW): F
   return fleetReducer(state, { type: "message_received", message, receivedAt });
 }
 
-function snapshot(drivers: DriverState[], serverTime = NOW): ServerMessage {
-  return { type: "snapshot", serverTime, drivers, trails: [] };
+function snapshot(
+  drivers: DriverState[],
+  { serverTime = NOW, trails = [] as DriverTrail[] } = {},
+): ServerMessage {
+  return { type: "snapshot", serverTime, drivers, trails };
 }
 
 describe("fleetReducer", () => {
@@ -48,9 +51,37 @@ describe("fleetReducer", () => {
     expect([...back.drivers.keys()]).toEqual(["driver-2"]);
   });
 
+  it("continues the trails from the snapshot with every update", () => {
+    const seen = { lat: 31.9, lng: 35.2 };
+    const start = receive(
+      initialFleetState,
+      snapshot([driver("driver-1", seen)], { trails: [{ driverId: "driver-1", points: [seen] }] }),
+    );
+
+    const moved = driver("driver-1", { lat: 31.95 });
+    const added = driver("driver-2");
+    let state = receive(start, { type: "driver_update", serverTime: NOW, driver: moved });
+    state = receive(state, { type: "driver_update", serverTime: NOW, driver: added });
+
+    expect(state.trails.get("driver-1")).toEqual([seen, { lat: 31.95, lng: 35.2 }]);
+    expect(state.trails.get("driver-2")).toEqual([{ lat: 31.9, lng: 35.2 }]);
+  });
+
+  it("keeps the trails while reconnecting, then trusts the new snapshot", () => {
+    const oldTrail = { driverId: "driver-1", points: [{ lat: 31.9, lng: 35.2 }] };
+    const newTrail = { driverId: "driver-1", points: [{ lat: 31.8, lng: 35.1 }] };
+    const start = receive(initialFleetState, snapshot([], { trails: [oldTrail] }));
+
+    const lost = fleetReducer(start, { type: "connection_lost" });
+    expect(lost.trails.get("driver-1")).toEqual(oldTrail.points);
+
+    const back = receive(lost, snapshot([], { trails: [newTrail] }));
+    expect(back.trails.get("driver-1")).toEqual(newTrail.points);
+  });
+
   it("measures how wrong this computer's clock is", () => {
     const fiveMinutes = 300_000;
-    const state = receive(initialFleetState, snapshot([], NOW), NOW - fiveMinutes);
+    const state = receive(initialFleetState, snapshot([]), NOW - fiveMinutes);
 
     expect(state.clockOffset).toBe(fiveMinutes);
   });
