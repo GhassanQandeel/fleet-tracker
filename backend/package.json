@@ -5,10 +5,17 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=../.env dist/server.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
-    "@fleet/shared": "*"
+    "@fleet/shared": "*",
+    "express": "^5.3.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/ws": "^8.18.2"
   }
 }

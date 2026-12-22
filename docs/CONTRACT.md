@@ -88,6 +88,15 @@ no other effect, so clients can always send one.
 ```
 
 Sent to the client that sent the bad message. The connection stays open.
+Dashboards may only send an auth message; anything else gets `INVALID_MESSAGE`.
+
+## Connections
+
+- A message over 16 KB closes the connection with code `1009`.
+- The server pings every client every 15s and drops those that did not answer
+  the previous ping. Browsers and WebSocket libraries answer automatically.
+- When the server shuts down it closes connections with code `1001`. Clients
+  should reconnect after any unexpected close.
 
 ## Offline rule
 
