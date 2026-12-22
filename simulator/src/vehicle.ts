@@ -1,5 +1,4 @@
-import { randomBetween, type Random } from "@fleet/shared";
-import { offsetPoint, type Point } from "./geo.js";
+import { offsetPoint, randomBetween, type Point, type Random } from "@fleet/shared";
 import type { RoutePath } from "./routePath.js";
 
 const kmh = (value: number) => value / 3.6;
