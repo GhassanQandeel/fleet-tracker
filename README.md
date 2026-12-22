@@ -1,7 +1,8 @@
 # Live Fleet Tracker
 
 Simulated drivers send GPS locations over WebSocket to a backend, which
-broadcasts them to a web dashboard with a live map.
+broadcasts them to a web dashboard with a live map and a trail behind each
+driver.
 
 ## Run it
 
@@ -91,6 +92,13 @@ from the driver token: it only allows watching, not sending locations.
 
 - Markers slide to each new position. After a gap of more than 10 seconds they
   jump, because the path in between is unknown.
+- Each driver leaves a trail of its last 100 points, which is about 5 minutes of
+  driving. Points are more than 15 meters apart, because GPS moves by a few
+  meters even when a car is parked.
+- After a lost signal, the trail continues with a straight line, because the path
+  in between is unknown.
+- New dashboards get the trails at once, so they are still there after a refresh.
+  The backend keeps them in memory, so restarting it clears them.
 - A driver is offline after 10 seconds without an update. This uses the server's
   clock, so a wrong clock on your computer does not matter.
 - If the dashboard loses its connection, it says so, keeps the last known
