@@ -1,8 +1,6 @@
-import { authMessageSchema, parseJson } from "@fleet/shared";
+import { AUTH_FAILED_CODE, authMessageSchema, parseJson } from "@fleet/shared";
 import type { WebSocket } from "ws";
 import { send } from "./send.js";
-
-const AUTH_FAILED_CODE = 4001;
 
 export interface SessionOptions {
   /** An empty token means authentication is off. */
