@@ -4,7 +4,7 @@ import { DriverClient, type DriverClientOptions } from "../src/driverClient.js";
 import { distanceBetween, offsetPoint } from "../src/geo.js";
 import { RoutePath } from "../src/routePath.js";
 import { Vehicle } from "../src/vehicle.js";
-import { startBackend } from "./helpers/backend.js";
+import { startBackend } from "../../backend/tests/helpers/startBackend.js";
 
 const start = { lat: 31.905, lng: 35.204 };
 const road = new RoutePath([start, offsetPoint(start, 1_000, 0), start]);
@@ -30,7 +30,7 @@ beforeEach(() => {
 describe("DriverClient", () => {
   it("sends its location again and again", async () => {
     const backend = await startBackend();
-    startDriver({ url: backend.url });
+    startDriver({ url: backend.driverUrl });
 
     const [first] = await vi.waitUntil(async () => {
       const drivers = await backend.getDrivers();
@@ -45,7 +45,7 @@ describe("DriverClient", () => {
 
   it("connects with the correct token", async () => {
     const backend = await startBackend({ driverToken: "secret" });
-    startDriver({ url: backend.url, token: "secret" });
+    startDriver({ url: backend.driverUrl, token: "secret" });
 
     await vi.waitFor(async () => expect(await backend.getDrivers()).toHaveLength(1));
   });
@@ -53,7 +53,7 @@ describe("DriverClient", () => {
   it("reports a wrong token once and does not try again", async () => {
     const backend = await startBackend({ driverToken: "secret" });
     const onAuthFailed = vi.fn();
-    startDriver({ url: backend.url, token: "wrong", onAuthFailed });
+    startDriver({ url: backend.driverUrl, token: "wrong", onAuthFailed });
 
     await vi.waitFor(() => expect(onAuthFailed).toHaveBeenCalled());
     await wait(1_500); // longer than the first reconnect delay
@@ -63,7 +63,7 @@ describe("DriverClient", () => {
 
   it("comes back by itself after the backend restarts", async () => {
     const first = await startBackend();
-    startDriver({ url: first.url });
+    startDriver({ url: first.driverUrl });
     await vi.waitFor(async () => expect(await first.getDrivers()).toHaveLength(1));
 
     await first.close();
@@ -73,9 +73,9 @@ describe("DriverClient", () => {
   });
 
   it("connects when the backend starts after the driver", async () => {
-    const { port, url, close } = await startBackend();
+    const { port, driverUrl, close } = await startBackend();
     await close();
-    startDriver({ url });
+    startDriver({ url: driverUrl });
     await wait(200);
 
     const backend = await startBackend({ port });
@@ -85,7 +85,7 @@ describe("DriverClient", () => {
   it("sends nothing without signal but keeps moving, then continues", async () => {
     const backend = await startBackend();
     const vehicle = new Vehicle(road, 0, () => 0.5); // 0.5 means it never stops
-    const driver = startDriver({ url: backend.url, vehicle });
+    const driver = startDriver({ url: backend.driverUrl, vehicle });
     await vi.waitFor(async () => expect(await backend.getDrivers()).toHaveLength(1));
 
     driver.loseSignal(600);
