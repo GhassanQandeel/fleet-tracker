@@ -1,16 +1,23 @@
 import type { DriverState } from "@fleet/shared";
 import { DomEvent, latLngBounds, type LatLngTuple, type Map as LeafletMap } from "leaflet";
-import { useEffect, useRef, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
+import { prefersReducedMotion } from "../reducedMotion";
 import { isOffline } from "../state/driverStatus";
 import { DriverMarker } from "./DriverMarker";
 import styles from "./FleetMap.module.css";
 
 const RAMALLAH: LatLngTuple = [31.9038, 35.2034];
 const CITY_ZOOM = 14;
+const CLOSE_UP_ZOOM = 16;
+
+/** What the rest of the app can ask the map to do. */
+export interface FleetMapHandle {
+  showDriver: (driver: DriverState) => void;
+}
 
 interface FleetMapProps {
-  ref: Ref<LeafletMap>;
+  ref: Ref<FleetMapHandle>;
   drivers: DriverState[];
   serverNow: number;
   selectedId: string | undefined;
@@ -18,9 +25,21 @@ interface FleetMapProps {
 }
 
 export function FleetMap({ ref, drivers, serverNow, selectedId, onSelect }: FleetMapProps) {
+  const mapRef = useRef<LeafletMap>(null);
+
+  useImperativeHandle(ref, () => ({
+    showDriver(driver) {
+      const map = mapRef.current;
+      map?.flyTo(driver, Math.max(map.getZoom(), CLOSE_UP_ZOOM), {
+        duration: 0.8,
+        animate: !prefersReducedMotion(),
+      });
+    },
+  }));
+
   return (
     <main className={styles.container}>
-      <MapContainer ref={ref} className={styles.map} center={RAMALLAH} zoom={CITY_ZOOM}>
+      <MapContainer ref={mapRef} className={styles.map} center={RAMALLAH} zoom={CITY_ZOOM}>
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
