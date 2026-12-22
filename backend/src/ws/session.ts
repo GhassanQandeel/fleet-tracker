@@ -1,4 +1,4 @@
-import { authMessageSchema } from "@fleet/shared";
+import { authMessageSchema, parseJson } from "@fleet/shared";
 import type { WebSocket } from "ws";
 import { send } from "./send.js";
 
@@ -49,13 +49,4 @@ export function startSession(socket: WebSocket, options: SessionOptions): void {
   });
 
   if (allowed) onReady?.();
-}
-
-/** Returns undefined for invalid JSON. Valid JSON is never undefined. */
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }
