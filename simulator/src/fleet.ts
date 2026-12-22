@@ -1,6 +1,6 @@
+import { randomBetween } from "@fleet/shared";
 import type { Config } from "./config.js";
 import { DriverClient } from "./driverClient.js";
-import { randomBetween } from "./random.js";
 import { RoutePath } from "./routePath.js";
 import routes from "./routes.json" with { type: "json" };
 import { Vehicle } from "./vehicle.js";

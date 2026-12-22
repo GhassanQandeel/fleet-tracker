@@ -1,2 +1,4 @@
 export * from "./messages.js";
 export * from "./parseJson.js";
+export * from "./random.js";
+export * from "./reconnectDelay.js";

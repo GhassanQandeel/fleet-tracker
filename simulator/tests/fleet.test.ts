@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { Fleet } from "../src/fleet.js";
-import { startBackend } from "./helpers/backend.js";
+import { startBackend } from "../../backend/tests/helpers/startBackend.js";
 
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -8,7 +8,7 @@ beforeEach(() => {
 
 it("runs as many drivers as requested, even more than there are routes", async () => {
   const backend = await startBackend();
-  const fleet = new Fleet({ url: backend.url, driverCount: 8, token: "" }, () => {});
+  const fleet = new Fleet({ url: backend.driverUrl, driverCount: 8, token: "" }, () => {});
   onTestFinished(() => fleet.stop());
   fleet.start();
 

@@ -1,6 +1,6 @@
+import type { Random } from "@fleet/shared";
 import { describe, expect, it } from "vitest";
 import { distanceBetween, offsetPoint } from "../src/geo.js";
-import type { Random } from "../src/random.js";
 import { RoutePath } from "../src/routePath.js";
 import { Vehicle } from "../src/vehicle.js";
 

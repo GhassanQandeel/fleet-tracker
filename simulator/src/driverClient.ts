@@ -1,10 +1,14 @@
-import { parseJson, serverMessageSchema, type LocationMessage } from "@fleet/shared";
+import {
+  AUTH_FAILED_CODE,
+  parseJson,
+  randomBetween,
+  reconnectDelay,
+  serverMessageSchema,
+  type LocationMessage,
+} from "@fleet/shared";
 import { WebSocket } from "ws";
-import { randomBetween } from "./random.js";
-import { reconnectDelay } from "./reconnectDelay.js";
 import type { Vehicle } from "./vehicle.js";
 
-const AUTH_FAILED_CODE = 4001;
 const CONNECT_TIMEOUT_MS = 5_000;
 
 export interface DriverClientOptions {

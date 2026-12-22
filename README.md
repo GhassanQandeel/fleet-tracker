@@ -3,8 +3,8 @@
 Simulated drivers send GPS locations over WebSocket to a backend, which
 broadcasts them to a web dashboard with a live map.
 
-> Work in progress. The backend and simulator are done. The dashboard and Docker
-> setup come next.
+> Work in progress. The backend, simulator and dashboard are done. The Docker
+> setup comes next.
 
 ## Structure
 
@@ -14,7 +14,7 @@ broadcasts them to a web dashboard with a live map.
 | `shared/`    | Message schemas and types used by every app          |
 | `backend/`   | WebSocket server and REST API                        |
 | `simulator/` | Fake drivers that move through Ramallah              |
-| `frontend/`  | Dashboard (not built yet)                            |
+| `frontend/`  | Dashboard with the live map and driver list          |
 
 ## Development
 
@@ -26,14 +26,16 @@ npm run typecheck
 npm test
 ```
 
-Start the backend and the simulator in two terminals:
+Start each part in its own terminal:
 
 ```
 npm run start:backend
 npm run start:simulator
+npm run start:frontend
 ```
 
-Open http://localhost:3000/drivers and refresh to see the drivers move.
+Open http://localhost:5173 to see the drivers move. The raw data is at
+http://localhost:3000/drivers.
 
 ## Settings
 
@@ -47,6 +49,21 @@ and restart.
 | `DASHBOARD_TOKEN` | empty                           | Dashboard token, off when empty      |
 | `DRIVER_COUNT`    | `5`                             | Simulated drivers, from 1 to 100     |
 | `BACKEND_WS_URL`  | `ws://localhost:3000/ws/driver` | Where the simulator sends locations  |
+
+Anyone who can open the dashboard can read its token. That is why it is separate
+from the driver token: it only allows watching, not sending locations.
+
+## How the dashboard behaves
+
+- Markers slide to each new position. After a gap of more than 10 seconds they
+  jump, because the path in between is unknown.
+- A driver is offline after 10 seconds without an update. This uses the server's
+  clock, so a wrong clock on your computer does not matter.
+- If the dashboard loses its connection, it says so, keeps the last known
+  positions and reconnects by itself. Nobody is marked offline during that time,
+  because the page cannot know.
+
+All colors are in `frontend/src/styles/theme.css`.
 
 ## How the simulator behaves
 

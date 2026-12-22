@@ -1,0 +1,19 @@
+/* All colors of the dashboard, based on zone.ps: dark slate, white and cyan. */
+:root {
+  --slate-900: #1f242d;
+  --slate-800: #292f3a;
+  --slate-700: #363d4a;
+  --slate-600: #4a5362;
+  --cyan: #0ab9e7;
+
+  --text: #f8fafc;
+  --text-muted: #a9b4ba;
+
+  --live: var(--cyan);
+  --warning: #ffb020;
+  --danger: #ff8a75;
+  --offline: #98a2ae;
+
+  --radius: 5px;
+  --font: "Outfit Variable", "Segoe UI", sans-serif;
+}

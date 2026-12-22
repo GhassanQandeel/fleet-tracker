@@ -1,0 +1,51 @@
+.container {
+  min-width: 0;
+  min-height: 0;
+}
+
+.map {
+  height: 100%;
+  background: #e8eaed;
+  font-family: var(--font);
+}
+
+/* Softer map colors, so the drivers are what stands out */
+.map :global(.leaflet-tile-pane) {
+  filter: saturate(0.35) contrast(0.95) brightness(1.03);
+}
+
+.map :global(.leaflet-bar) {
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(31 36 45 / 0.3);
+}
+
+.map :global(.leaflet-bar a) {
+  border-color: var(--slate-700);
+  background: var(--slate-800);
+  color: var(--text);
+}
+
+.map :global(.leaflet-bar a:hover) {
+  background: var(--slate-600);
+}
+
+.showAll {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1000;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--slate-800);
+  box-shadow: 0 2px 8px rgb(31 36 45 / 0.3);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.showAll:hover {
+  background: var(--slate-600);
+}
