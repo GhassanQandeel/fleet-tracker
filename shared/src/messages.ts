@@ -1,0 +1,62 @@
+// Message formats from docs/CONTRACT.md. All times are Unix milliseconds.
+import { z } from "zod";
+
+const driverIdSchema = z.string().min(1).max(64);
+const latSchema = z.number().min(-90).max(90);
+const lngSchema = z.number().min(-180).max(180);
+
+// Driver -> server
+export const locationMessageSchema = z.object({
+  type: z.literal("location").optional(),
+  driverId: driverIdSchema,
+  lat: latSchema,
+  lng: lngSchema,
+  timestamp: z.number(),
+});
+
+// Any client -> server
+export const authMessageSchema = z.object({
+  type: z.literal("auth"),
+  token: z.string(),
+});
+
+export const driverStateSchema = z.object({
+  driverId: driverIdSchema,
+  lat: latSchema,
+  lng: lngSchema,
+  timestamp: z.number(),
+  lastSeenAt: z.number(),
+});
+
+// Server -> client
+export const authOkMessageSchema = z.object({ type: z.literal("auth_ok") });
+
+export const snapshotMessageSchema = z.object({
+  type: z.literal("snapshot"),
+  serverTime: z.number(),
+  drivers: z.array(driverStateSchema),
+});
+
+export const driverUpdateMessageSchema = z.object({
+  type: z.literal("driver_update"),
+  serverTime: z.number(),
+  driver: driverStateSchema,
+});
+
+export const errorMessageSchema = z.object({
+  type: z.literal("error"),
+  code: z.enum(["INVALID_JSON", "INVALID_MESSAGE"]),
+  message: z.string(),
+});
+
+export const serverMessageSchema = z.discriminatedUnion("type", [
+  authOkMessageSchema,
+  snapshotMessageSchema,
+  driverUpdateMessageSchema,
+  errorMessageSchema,
+]);
+
+export type LocationMessage = z.infer<typeof locationMessageSchema>;
+export type AuthMessage = z.infer<typeof authMessageSchema>;
+export type DriverState = z.infer<typeof driverStateSchema>;
+export type ServerMessage = z.infer<typeof serverMessageSchema>;
