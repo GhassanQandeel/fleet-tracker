@@ -13,7 +13,7 @@ function receive(state: FleetState, message: ServerMessage, receivedAt = NOW): F
 }
 
 function snapshot(drivers: DriverState[], serverTime = NOW): ServerMessage {
-  return { type: "snapshot", serverTime, drivers };
+  return { type: "snapshot", serverTime, drivers, trails: [] };
 }
 
 describe("fleetReducer", () => {

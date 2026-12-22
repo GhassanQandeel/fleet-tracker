@@ -25,7 +25,8 @@ All times are Unix milliseconds. All WebSocket messages are JSON text.
 Sent once, as soon as the dashboard is allowed in:
 
 ```
-{ "type": "snapshot", "serverTime": number, "drivers": DriverState[] }
+{ "type": "snapshot", "serverTime": number,
+  "drivers": DriverState[], "trails": DriverTrail[] }
 ```
 
 Sent for every accepted location:
@@ -43,6 +44,19 @@ Sent for every accepted location:
 
 `timestamp` comes from the driver. `lastSeenAt` is set by the server when it
 accepts the location.
+
+## DriverTrail
+
+```
+{ "driverId": string, "points": [{ "lat": number, "lng": number }] }
+```
+
+Where the driver has been, oldest point first. An accepted location is added
+when it is more than 15 m from the last point. Only the newest 100 points are
+kept.
+
+Trails are sent only in the snapshot. After that, dashboards add each
+`driver_update` to the trail with the same rule.
 
 ## GET /drivers
 
