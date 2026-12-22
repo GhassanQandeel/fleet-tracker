@@ -1,13 +1,16 @@
 import type { DriverState } from "@fleet/shared";
-import { DomEvent, latLngBounds, type LatLngTuple, type Map as LeafletMap } from "leaflet";
+import { APIProvider, ControlPosition, Map as GoogleMap, useMap } from "@vis.gl/react-google-maps";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
-import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import { prefersReducedMotion } from "../reducedMotion";
 import { isOffline } from "../state/driverStatus";
 import { DriverMarker } from "./DriverMarker";
 import styles from "./FleetMap.module.css";
 
-const RAMALLAH: LatLngTuple = [31.9038, 35.2034];
+const API_KEY: string | undefined = import.meta.env.DASHBOARD_GOOGLE_MAPS_KEY;
+/** Custom markers need a map ID. Google offers this one for testing. */
+const MAP_ID = "DEMO_MAP_ID";
+
+const RAMALLAH = { lat: 31.9038, lng: 35.2034 };
 const CITY_ZOOM = 14;
 const CLOSE_UP_ZOOM = 16;
 
@@ -24,27 +27,46 @@ interface FleetMapProps {
   onSelect: (driver: DriverState) => void;
 }
 
-export function FleetMap({ ref, drivers, serverNow, selectedId, onSelect }: FleetMapProps) {
-  const mapRef = useRef<LeafletMap>(null);
+export function FleetMap(props: FleetMapProps) {
+  return (
+    <main className={styles.container}>
+      {API_KEY ? (
+        <APIProvider apiKey={API_KEY}>
+          <DriversOnMap {...props} />
+        </APIProvider>
+      ) : (
+        <p className={styles.missingKey}>
+          <strong>The map needs a Google Maps key</strong>
+          Add DASHBOARD_GOOGLE_MAPS_KEY to the .env file, then restart the dashboard.
+        </p>
+      )}
+    </main>
+  );
+}
+
+function DriversOnMap({ ref, drivers, serverNow, selectedId, onSelect }: FleetMapProps) {
+  const map = useMap();
 
   useImperativeHandle(ref, () => ({
-    showDriver(driver) {
-      const map = mapRef.current;
-      map?.flyTo(driver, Math.max(map.getZoom(), CLOSE_UP_ZOOM), {
-        duration: 0.8,
-        animate: !prefersReducedMotion(),
-      });
+    showDriver({ lat, lng }) {
+      if (!map) return;
+      if (prefersReducedMotion()) map.setCenter({ lat, lng });
+      else map.panTo({ lat, lng });
+      map.setZoom(Math.max(map.getZoom() ?? 0, CLOSE_UP_ZOOM));
     },
   }));
 
   return (
-    <main className={styles.container}>
-      <MapContainer ref={mapRef} className={styles.map} center={RAMALLAH} zoom={CITY_ZOOM}>
-        <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          maxZoom={19}
-        />
+    <>
+      <GoogleMap
+        mapId={MAP_ID}
+        defaultCenter={RAMALLAH}
+        defaultZoom={CITY_ZOOM}
+        gestureHandling="greedy"
+        disableDefaultUI
+        zoomControl
+        zoomControlOptions={{ position: ControlPosition.LEFT_TOP }}
+      >
         {drivers.map((driver) => (
           <DriverMarker
             key={driver.driverId}
@@ -54,46 +76,42 @@ export function FleetMap({ ref, drivers, serverNow, selectedId, onSelect }: Flee
             onSelect={onSelect}
           />
         ))}
-        <ShowAllDrivers drivers={drivers} />
-      </MapContainer>
-    </main>
+      </GoogleMap>
+      {map && drivers.length > 0 && <ShowAllDrivers map={map} drivers={drivers} />}
+    </>
   );
 }
 
+interface ShowAllDriversProps {
+  map: google.maps.Map;
+  drivers: DriverState[];
+}
+
 /** Shows all drivers once at the start, and again whenever the button is clicked. */
-function ShowAllDrivers({ drivers }: { drivers: DriverState[] }) {
-  const map = useMap();
+function ShowAllDrivers({ map, drivers }: ShowAllDriversProps) {
   const shownAtStartRef = useRef(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const hasDrivers = drivers.length > 0;
 
   useEffect(() => {
-    if (shownAtStartRef.current || !hasDrivers) return;
+    if (shownAtStartRef.current) return;
     shownAtStartRef.current = true;
     showAll(map, drivers);
-  }, [map, drivers, hasDrivers]);
+  }, [map, drivers]);
 
-  // The button is inside the map, so a double-click on it would also zoom.
-  useEffect(() => {
-    if (buttonRef.current) DomEvent.disableClickPropagation(buttonRef.current);
-  }, [hasDrivers]);
-
-  if (!hasDrivers) return null;
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className={styles.showAll}
-      onClick={() => showAll(map, drivers)}
-    >
+    <button type="button" className={styles.showAll} onClick={() => showAll(map, drivers)}>
       Show all drivers
     </button>
   );
 }
 
-function showAll(map: LeafletMap, drivers: DriverState[]): void {
-  map.fitBounds(latLngBounds(drivers.map(({ lat, lng }) => [lat, lng])), {
-    padding: [56, 56],
-    maxZoom: 15,
-  });
+/** About 400 meters. Without it, a single driver would be shown at the closest zoom. */
+const SPACE_AROUND_DRIVER = 0.004;
+
+function showAll(map: google.maps.Map, drivers: DriverState[]): void {
+  const bounds = new google.maps.LatLngBounds();
+  for (const { lat, lng } of drivers) {
+    bounds.extend({ lat: lat - SPACE_AROUND_DRIVER, lng: lng - SPACE_AROUND_DRIVER });
+    bounds.extend({ lat: lat + SPACE_AROUND_DRIVER, lng: lng + SPACE_AROUND_DRIVER });
+  }
+  map.fitBounds(bounds);
 }
