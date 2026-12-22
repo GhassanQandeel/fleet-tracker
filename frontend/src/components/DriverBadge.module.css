@@ -1,0 +1,18 @@
+.badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--driver-color);
+  color: var(--slate-900);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 0.3s;
+}
+
+.offline {
+  background: var(--offline);
+}
