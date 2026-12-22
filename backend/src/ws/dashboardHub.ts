@@ -1,0 +1,28 @@
+import type { ServerMessage } from "@fleet/shared";
+import { WebSocket } from "ws";
+import type { DriverStore } from "../store/driverStore.js";
+import { send } from "./send.js";
+
+/** Keeps the connected dashboards and sends them updates. */
+export class DashboardHub {
+  private readonly dashboards = new Set<WebSocket>();
+
+  constructor(private readonly store: DriverStore) {}
+
+  /** Sends the snapshot first, then starts sending live updates. */
+  async add(socket: WebSocket): Promise<void> {
+    const drivers = await this.store.getAll();
+    if (socket.readyState !== WebSocket.OPEN) return;
+
+    send(socket, { type: "snapshot", serverTime: Date.now(), drivers });
+    this.dashboards.add(socket);
+    socket.on("close", () => this.dashboards.delete(socket));
+  }
+
+  broadcast(message: ServerMessage): void {
+    const data = JSON.stringify(message);
+    for (const socket of this.dashboards) {
+      socket.send(data);
+    }
+  }
+}
