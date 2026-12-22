@@ -18,7 +18,7 @@ broadcasts them to a web dashboard with a live map.
 
 ## Development
 
-Requires Node.js 22 or newer.
+Requires Node.js 22.12 or newer.
 
 ```
 npm install
