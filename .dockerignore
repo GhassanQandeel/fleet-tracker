@@ -1,0 +1,13 @@
+# Private settings and keys must never end up in an image.
+**/.env*
+
+# Created again inside the image.
+**/node_modules
+**/dist
+
+# Not needed to build.
+.git
+docs
+**/tests
+**/*.md
+**/*.log
