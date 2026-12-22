@@ -17,40 +17,43 @@ export interface FleetSocketOptions {
 /** Stays connected to the backend until the returned function is called. */
 export function openFleetSocket(options: FleetSocketOptions): () => void {
   const { url, token, onMessage, onLost, onRefused } = options;
-  let socket: WebSocket;
-  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let socket: WebSocket | undefined;
+  let connectTimer: ReturnType<typeof setTimeout> | undefined;
   let failedAttempts = 0;
   let stopped = false;
 
   function connect(): void {
-    socket = new WebSocket(url);
+    const newSocket = new WebSocket(url);
+    socket = newSocket;
 
-    socket.onopen = () => socket.send(JSON.stringify({ type: "auth", token }));
+    newSocket.onopen = () => newSocket.send(JSON.stringify({ type: "auth", token }));
 
-    socket.onmessage = (event) => {
+    newSocket.onmessage = (event) => {
       const { data: message } = serverMessageSchema.safeParse(parseJson(event.data));
       if (stopped || !message) return;
       failedAttempts = 0;
       onMessage(message);
     };
 
-    socket.onclose = (event) => {
+    newSocket.onclose = (event) => {
       if (stopped) return;
       if (event.code === AUTH_FAILED_CODE) {
         onRefused();
         return;
       }
       onLost();
-      retryTimer = setTimeout(connect, reconnectDelay(failedAttempts));
+      connectTimer = setTimeout(connect, reconnectDelay(failedAttempts));
       failedAttempts += 1;
     };
   }
 
-  connect();
+  // In development, React starts, stops and starts again at once. Waiting one
+  // moment means the first start never opens a connection.
+  connectTimer = setTimeout(connect, 0);
 
   return () => {
     stopped = true;
-    clearTimeout(retryTimer);
-    socket.close();
+    clearTimeout(connectTimer);
+    socket?.close();
   };
 }

@@ -73,6 +73,16 @@ describe("openFleetSocket", () => {
     await vi.waitFor(() => expect(dashboard.received("snapshot")).toHaveLength(2), 4_000);
   });
 
+  it("opens no connection when it is stopped at once", async () => {
+    const WebSocketSpy = vi.spyOn(globalThis, "WebSocket");
+    onTestFinished(() => WebSocketSpy.mockRestore());
+
+    openDashboard("ws://127.0.0.1:1/ws/dashboard").stop();
+    await wait(50);
+
+    expect(WebSocketSpy).not.toHaveBeenCalled();
+  });
+
   it("does not reconnect after it was stopped", async () => {
     const backend = await startBackend();
     const dashboard = openDashboard(backend.dashboardUrl);
