@@ -3,22 +3,55 @@
 Simulated drivers send GPS locations over WebSocket to a backend, which
 broadcasts them to a web dashboard with a live map.
 
-> Work in progress. The backend, simulator and dashboard are done. The Docker
-> setup comes next.
+## Run it
+
+You only need [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```
+git clone https://github.com/GhassanQandeel/fleet-tracker.git
+cd fleet-tracker
+docker-compose up
+```
+
+When the logs show `driver-1: connected`, open **http://localhost:8080**. The
+first start takes a minute or two, because it builds the images. If
+`docker-compose` is not found, use `docker compose` with a space. If port 8080
+is already in use, change `WEB_PORT` in the [settings](#settings).
+
+Press Ctrl+C to stop. `docker-compose down` also removes the containers.
+
+| Service     | What it does                                                   |
+| ----------- | -------------------------------------------------------------- |
+| `backend`   | Receives locations and broadcasts them to every dashboard      |
+| `simulator` | Fake drivers that send their location every 2 to 3 seconds     |
+| `frontend`  | Nginx: serves the dashboard and passes requests to the backend |
+
+Only the frontend is open to your computer, so everything uses one address:
+
+| Address                            | Purpose                             |
+| ---------------------------------- | ----------------------------------- |
+| `http://localhost:8080`            | Dashboard                           |
+| `http://localhost:8080/drivers`    | Last known location of every driver |
+| `ws://localhost:8080/ws/driver`    | Drivers send locations here         |
+| `ws://localhost:8080/ws/dashboard` | Dashboards receive locations here   |
+
+The messages are described in the [API contract](docs/CONTRACT.md).
 
 ## Structure
 
 | Folder       | Purpose                                              |
 | ------------ | ---------------------------------------------------- |
-| `docs/`      | [API contract](docs/CONTRACT.md)                     |
+| `docs/`      | API contract                                         |
 | `shared/`    | Message schemas and types used by every app          |
 | `backend/`   | WebSocket server and REST API                        |
 | `simulator/` | Fake drivers that move through Ramallah              |
 | `frontend/`  | Dashboard with the live map and driver list          |
 
+One `Dockerfile` builds all three images, because all of them need `shared/`.
+
 ## Development
 
-Requires Node.js 22.12 or newer.
+To work on the code without Docker, you need Node.js 22.12 or newer.
 
 ```
 npm install
@@ -39,16 +72,17 @@ http://localhost:3000/drivers.
 
 ## Settings
 
-Everything works without settings. To change them, copy `.env.example` to `.env`
-and restart.
+Everything works without settings. To change them, copy `.env.example` to `.env`,
+edit it and run `docker-compose up` again.
 
 | Setting           | Default                         | Purpose                              |
 | ----------------- | ------------------------------- | ------------------------------------ |
-| `PORT`            | `3000`                          | Backend port                         |
+| `WEB_PORT`        | `8080`                          | Dashboard port, only with Docker     |
+| `DRIVER_COUNT`    | `5`                             | Simulated drivers, from 1 to 100     |
 | `DRIVER_TOKEN`    | empty                           | Driver token, off when empty         |
 | `DASHBOARD_TOKEN` | empty                           | Dashboard token, off when empty      |
-| `DRIVER_COUNT`    | `5`                             | Simulated drivers, from 1 to 100     |
-| `BACKEND_WS_URL`  | `ws://localhost:3000/ws/driver` | Where the simulator sends locations  |
+| `PORT`            | `3000`                          | Backend port, only without Docker    |
+| `BACKEND_WS_URL`  | `ws://localhost:3000/ws/driver` | Backend address, only without Docker |
 
 Anyone who can open the dashboard can read its token. That is why it is separate
 from the driver token: it only allows watching, not sending locations.

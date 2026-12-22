@@ -1,0 +1,47 @@
+# "pull_policy: build" makes "docker-compose up" rebuild what has changed, so new
+# code and a new DASHBOARD_TOKEN are never missed.
+
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    pull_policy: build
+    environment:
+      PORT: 3000
+      DRIVER_TOKEN: ${DRIVER_TOKEN:-}
+      DASHBOARD_TOKEN: ${DASHBOARD_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    restart: on-failure
+
+  # No restart: it only stops by itself when its settings are wrong.
+  simulator:
+    build:
+      context: .
+      target: simulator
+    pull_policy: build
+    environment:
+      BACKEND_WS_URL: ws://backend:3000/ws/driver
+      DRIVER_TOKEN: ${DRIVER_TOKEN:-}
+      DRIVER_COUNT: ${DRIVER_COUNT:-5}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+      args:
+        DASHBOARD_TOKEN: ${DASHBOARD_TOKEN:-}
+    pull_policy: build
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: on-failure
