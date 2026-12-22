@@ -1,4 +1,4 @@
-import type { DriverState } from "@fleet/shared";
+import type { DriverState, Point } from "@fleet/shared";
 import { DomEvent, latLngBounds, type LatLngTuple, type Map as LeafletMap } from "leaflet";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
@@ -10,6 +10,7 @@ import styles from "./FleetMap.module.css";
 const RAMALLAH: LatLngTuple = [31.9038, 35.2034];
 const CITY_ZOOM = 14;
 const CLOSE_UP_ZOOM = 16;
+const NO_TRAIL: Point[] = [];
 
 /** What the rest of the app can ask the map to do. */
 export interface FleetMapHandle {
@@ -19,12 +20,14 @@ export interface FleetMapHandle {
 interface FleetMapProps {
   ref: Ref<FleetMapHandle>;
   drivers: DriverState[];
+  trails: ReadonlyMap<string, Point[]>;
   serverNow: number;
   selectedId: string | undefined;
   onSelect: (driver: DriverState) => void;
 }
 
-export function FleetMap({ ref, drivers, serverNow, selectedId, onSelect }: FleetMapProps) {
+export function FleetMap(props: FleetMapProps) {
+  const { ref, drivers, trails, serverNow, selectedId, onSelect } = props;
   const mapRef = useRef<LeafletMap>(null);
 
   useImperativeHandle(ref, () => ({
@@ -49,6 +52,7 @@ export function FleetMap({ ref, drivers, serverNow, selectedId, onSelect }: Flee
           <DriverMarker
             key={driver.driverId}
             driver={driver}
+            trail={trails.get(driver.driverId) ?? NO_TRAIL}
             offline={isOffline(driver, serverNow)}
             selected={driver.driverId === selectedId}
             onSelect={onSelect}
