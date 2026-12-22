@@ -39,19 +39,24 @@ http://localhost:3000/drivers.
 
 ## Settings
 
-Everything works without settings. To change them, copy `.env.example` to `.env`
-and restart.
+Only the map needs a setting: a Google Maps key. Copy `.env.example` to `.env`, add
+the key and restart. For trying it out, Google offers a free
+[demo key](https://developers.google.com/maps/documentation/javascript/demo-key)
+that needs no billing account and allows 100 map loads a day.
 
 | Setting           | Default                         | Purpose                              |
 | ----------------- | ------------------------------- | ------------------------------------ |
 | `PORT`            | `3000`                          | Backend port                         |
 | `DRIVER_TOKEN`    | empty                           | Driver token, off when empty         |
 | `DASHBOARD_TOKEN` | empty                           | Dashboard token, off when empty      |
+| `DASHBOARD_GOOGLE_MAPS_KEY` | empty                 | Google Maps key, needed for the map  |
 | `DRIVER_COUNT`    | `5`                             | Simulated drivers, from 1 to 100     |
 | `BACKEND_WS_URL`  | `ws://localhost:3000/ws/driver` | Where the simulator sends locations  |
 
 Anyone who can open the dashboard can read its token. That is why it is separate
-from the driver token: it only allows watching, not sending locations.
+from the driver token: it only allows watching, not sending locations. The Google
+Maps key is visible too, so a real key must be limited to your own website in the
+Google Cloud console.
 
 ## How the dashboard behaves
 

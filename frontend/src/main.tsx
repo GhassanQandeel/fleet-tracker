@@ -1,5 +1,4 @@
 import "@fontsource-variable/outfit";
-import "leaflet/dist/leaflet.css";
 import "./styles/theme.css";
 import "./styles/global.css";
 import { StrictMode } from "react";
