@@ -1,7 +1,7 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { DriverClient, type DriverClientOptions } from "../src/driverClient.js";
-import { offsetPoint } from "../src/geo.js";
+import { distanceBetween, offsetPoint } from "../src/geo.js";
 import { RoutePath } from "../src/routePath.js";
 import { Vehicle } from "../src/vehicle.js";
 import { startBackend } from "./helpers/backend.js";
@@ -82,16 +82,19 @@ describe("DriverClient", () => {
     await vi.waitFor(async () => expect(await backend.getDrivers()).toHaveLength(1), 4_000);
   });
 
-  it("sends nothing without signal, then continues", async () => {
+  it("sends nothing without signal but keeps moving, then continues", async () => {
     const backend = await startBackend();
-    const driver = startDriver({ url: backend.url });
+    const vehicle = new Vehicle(road, 0, () => 0.5); // 0.5 means it never stops
+    const driver = startDriver({ url: backend.url, vehicle });
     await vi.waitFor(async () => expect(await backend.getDrivers()).toHaveLength(1));
 
     driver.loseSignal(600);
     await wait(100); // lets a location that was already on its way arrive
     const [before] = await backend.getDrivers();
+    const positionBefore = vehicle.position;
     await wait(200);
     expect(await backend.getDrivers()).toEqual([before]);
+    expect(distanceBetween(positionBefore, vehicle.position)).toBeGreaterThan(0.5);
 
     await vi.waitFor(async () => {
       const [after] = await backend.getDrivers();
