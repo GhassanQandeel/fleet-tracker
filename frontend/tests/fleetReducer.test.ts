@@ -58,12 +58,12 @@ describe("fleetReducer", () => {
       snapshot([driver("driver-1", seen)], { trails: [{ driverId: "driver-1", points: [seen] }] }),
     );
 
-    const moved = driver("driver-1", { lat: 31.95 });
+    const moved = driver("driver-1", { lat: 31.901 });
     const added = driver("driver-2");
     let state = receive(start, { type: "driver_update", serverTime: NOW, driver: moved });
     state = receive(state, { type: "driver_update", serverTime: NOW, driver: added });
 
-    expect(state.trails.get("driver-1")).toEqual([seen, { lat: 31.95, lng: 35.2 }]);
+    expect(state.trails.get("driver-1")).toEqual([seen, { lat: 31.901, lng: 35.2 }]);
     expect(state.trails.get("driver-2")).toEqual([{ lat: 31.9, lng: 35.2 }]);
   });
 

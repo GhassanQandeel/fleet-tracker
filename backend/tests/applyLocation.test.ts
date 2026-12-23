@@ -60,14 +60,14 @@ describe("trails", () => {
   it("remembers where each driver has been", async () => {
     await drive("driver-1", 31.95, NOW);
     await drive("driver-2", 31.8, NOW);
-    await drive("driver-1", 31.96, NOW + 1);
+    await drive("driver-1", 31.951, NOW + 1);
 
     expect(await store.getTrails()).toEqual([
       {
         driverId: "driver-1",
         points: [
           { lat: 31.95, lng: location.lng },
-          { lat: 31.96, lng: location.lng },
+          { lat: 31.951, lng: location.lng },
         ],
       },
       { driverId: "driver-2", points: [{ lat: 31.8, lng: location.lng }] },
@@ -76,8 +76,8 @@ describe("trails", () => {
 
   it("leaves out late, duplicate and invalid locations", async () => {
     await drive("driver-1", 31.95, NOW);
-    await drive("driver-1", 31.96, NOW - 1);
-    await drive("driver-1", 31.97, NOW);
+    await drive("driver-1", 31.951, NOW - 1);
+    await drive("driver-1", 31.952, NOW);
     await drive("driver-1", 200, NOW + 1);
 
     const [trail] = await store.getTrails();

@@ -2,6 +2,8 @@ import { distanceBetween, type Point } from "./geo.js";
 
 /** GPS moves by a few meters even when a car is parked, so small steps are noise. */
 const MIN_STEP_METERS = 15;
+/** After a longer jump, the old trail says nothing about how the driver got there. */
+const MAX_STEP_METERS = 500;
 const MAX_TRAIL_POINTS = 100;
 
 /**
@@ -10,7 +12,12 @@ const MAX_TRAIL_POINTS = 100;
  * driver has not really moved.
  */
 export function addToTrail(trail: Point[], { lat, lng }: Point): Point[] {
+  const next = { lat, lng };
   const last = trail.at(-1);
-  if (last && distanceBetween(last, { lat, lng }) <= MIN_STEP_METERS) return trail;
-  return [...trail, { lat, lng }].slice(-MAX_TRAIL_POINTS);
+  if (!last) return [next];
+
+  const step = distanceBetween(last, next);
+  if (step <= MIN_STEP_METERS) return trail;
+  if (step > MAX_STEP_METERS) return [next];
+  return [...trail, next].slice(-MAX_TRAIL_POINTS);
 }

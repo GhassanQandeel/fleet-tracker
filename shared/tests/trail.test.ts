@@ -23,6 +23,13 @@ describe("addToTrail", () => {
     expect(steps.reduce(addToTrail, [start])).toEqual([start, metersNorth(20), metersNorth(40)]);
   });
 
+  it("starts again after a jump of more than 500 meters", () => {
+    const trail = [start, metersNorth(100)];
+
+    expect(addToTrail(trail, metersNorth(599))).toEqual([...trail, metersNorth(599)]);
+    expect(addToTrail(trail, metersNorth(601))).toEqual([metersNorth(601)]);
+  });
+
   it("keeps only the last 100 points", () => {
     const points = Array.from({ length: 130 }, (_, index) => metersNorth(index * 20));
     const trail = points.reduce<Point[]>(addToTrail, []);

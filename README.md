@@ -96,7 +96,7 @@ from the driver token: it only allows watching, not sending locations.
   driving. Points are more than 15 meters apart, because GPS moves by a few
   meters even when a car is parked.
 - After a lost signal, the trail continues with a straight line, because the path
-  in between is unknown.
+  in between is unknown. After a jump of more than 500 meters, a new trail starts.
 - New dashboards get the trails at once, so they are still there after a refresh.
   The backend keeps them in memory, so restarting it clears them.
 - A driver is offline after 10 seconds without an update. This uses the server's
