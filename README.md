@@ -19,10 +19,12 @@ first start takes a minute or two, because it builds the images. If
 `docker-compose` is not found, use `docker compose` with a space. If port 8080
 is already in use, change `WEB_PORT` in the [settings](#settings).
 
-Press Ctrl+C to stop. `docker-compose down` also removes the containers.
+Press Ctrl+C to stop. `docker-compose down` also removes the containers, but keeps
+the saved drivers. `docker-compose down -v` deletes those too.
 
 | Service     | What it does                                                   |
 | ----------- | -------------------------------------------------------------- |
+| `redis`     | Saves drivers and trails, so they survive a restart            |
 | `backend`   | Receives locations and broadcasts them to every dashboard      |
 | `simulator` | Fake drivers that send their location every 2 to 3 seconds     |
 | `frontend`  | Nginx: serves the dashboard and passes requests to the backend |
@@ -48,7 +50,8 @@ The messages are described in the [API contract](docs/CONTRACT.md).
 | `simulator/` | Fake drivers that move through Ramallah              |
 | `frontend/`  | Dashboard with the live map and driver list          |
 
-One `Dockerfile` builds all three images, because all of them need `shared/`.
+One `Dockerfile` builds the three images of this project, because all of them need
+`shared/`.
 
 ## Development
 
@@ -84,6 +87,9 @@ edit it and run `docker-compose up` again.
 | `DASHBOARD_TOKEN` | empty                           | Dashboard token, off when empty      |
 | `PORT`            | `3000`                          | Backend port, only without Docker    |
 | `BACKEND_WS_URL`  | `ws://localhost:3000/ws/driver` | Backend address, only without Docker |
+| `REDIS_URL`       | empty                           | Redis address, only without Docker   |
+
+Without Docker, an empty `REDIS_URL` means drivers are only kept in memory.
 
 Anyone who can open the dashboard can read its token. That is why it is separate
 from the driver token: it only allows watching, not sending locations.
@@ -96,9 +102,8 @@ from the driver token: it only allows watching, not sending locations.
   driving. Points are more than 15 meters apart, because GPS moves by a few
   meters even when a car is parked.
 - After a lost signal, the trail continues with a straight line, because the path
-  in between is unknown.
+  in between is unknown. After a jump of more than 500 meters, a new trail starts.
 - New dashboards get the trails at once, so they are still there after a refresh.
-  The backend keeps them in memory, so restarting it clears them.
 - A driver is offline after 10 seconds without an update. This uses the server's
   clock, so a wrong clock on your computer does not matter.
 - If the dashboard loses its connection, it says so, keeps the last known
@@ -106,6 +111,20 @@ from the driver token: it only allows watching, not sending locations.
   because the page cannot know.
 
 All colors are in `frontend/src/styles/theme.css`.
+
+## How drivers are saved
+
+- The backend works from memory. Once a second, it saves the last location and the
+  trail of every driver that changed to Redis.
+- When the backend starts, it loads them again. After a break of more than 10
+  seconds, drivers are offline until they send a new location.
+- If Redis stops, the live map continues. The backend logs a warning and saves
+  everything when Redis is back.
+- If Redis cannot be reached at the start, the backend stops with an error and
+  Docker starts it again.
+- Redis deletes a driver after 24 hours without an update. Until then, a driver that
+  no longer exists stays in the list as offline, for example after you lower
+  `DRIVER_COUNT`. `docker-compose down -v` removes all of them.
 
 ## How the simulator behaves
 

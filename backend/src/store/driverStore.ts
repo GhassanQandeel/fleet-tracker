@@ -13,4 +13,7 @@ export interface DriverStore {
   getAll(): Promise<DriverState[]>;
 
   getTrails(): Promise<DriverTrail[]>;
+
+  /** Saves what is left. Call it once, after the last update. */
+  close(): Promise<void>;
 }

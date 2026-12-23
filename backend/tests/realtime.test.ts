@@ -75,14 +75,14 @@ describe("live updates", () => {
     const driver = await connect("/ws/driver");
     const now = Date.now();
     driver.send(location("driver-1", { lat: 31.95, timestamp: now }));
-    driver.send(location("driver-1", { lat: 31.96, timestamp: now + 1 }));
+    driver.send(location("driver-1", { lat: 31.951, timestamp: now + 1 }));
     await early.next();
     await early.next();
 
     const late = await connect("/ws/dashboard");
     expect(await late.next()).toMatchObject({
       type: "snapshot",
-      trails: [{ driverId: "driver-1", points: [{ lat: 31.95 }, { lat: 31.96 }] }],
+      trails: [{ driverId: "driver-1", points: [{ lat: 31.95 }, { lat: 31.951 }] }],
     });
   });
 

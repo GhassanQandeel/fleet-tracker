@@ -2,6 +2,19 @@
 # code and a new DASHBOARD_TOKEN are never missed.
 
 services:
+  # Drivers and trails are saved here, so they are still there after a restart.
+  redis:
+    image: redis:8.12-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    restart: on-failure
+
   backend:
     build:
       context: .
@@ -11,6 +24,10 @@ services:
       PORT: 3000
       DRIVER_TOKEN: ${DRIVER_TOKEN:-}
       DASHBOARD_TOKEN: ${DASHBOARD_TOKEN:-}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
       interval: 2s
@@ -45,3 +62,6 @@ services:
       backend:
         condition: service_healthy
     restart: on-failure
+
+volumes:
+  redis-data:

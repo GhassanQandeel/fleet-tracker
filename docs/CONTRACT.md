@@ -52,8 +52,8 @@ accepts the location.
 ```
 
 Where the driver has been, oldest point first. An accepted location is added
-when it is more than 15 m from the last point. Only the newest 100 points are
-kept.
+when it is more than 15 m from the last point. If it is more than 500 m away, the
+trail starts again from there. Only the newest 100 points are kept.
 
 Trails are sent only in the snapshot. After that, dashboards add each
 `driver_update` to the trail with the same rule.
