@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@fleet/shared": "*",
+    "@redis/client": "^6.4.0",
     "express": "^5.3.0",
-    "ws": "^8.23.4"
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

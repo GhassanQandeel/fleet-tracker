@@ -31,10 +31,12 @@ export const driverStateSchema = z.object({
   lastSeenAt: z.number(),
 });
 
+export const pointSchema = z.object({ lat: latSchema, lng: lngSchema });
+
 /** Where a driver has been, oldest point first. */
 export const driverTrailSchema = z.object({
   driverId: driverIdSchema,
-  points: z.array(z.object({ lat: latSchema, lng: lngSchema })),
+  points: z.array(pointSchema),
 });
 
 // Server -> client

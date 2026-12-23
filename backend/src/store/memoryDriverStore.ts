@@ -35,4 +35,6 @@ export class MemoryDriverStore implements DriverStore {
   getRecord(driverId: string): DriverRecord | undefined {
     return this.records.get(driverId);
   }
+
+  async close(): Promise<void> {}
 }

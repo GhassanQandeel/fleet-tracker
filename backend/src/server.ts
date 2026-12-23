@@ -1,20 +1,31 @@
 import { loadConfig } from "./config.js";
 import { createFleetServer } from "./fleetServer.js";
+import { connectRedis } from "./store/connectRedis.js";
+import type { DriverStore } from "./store/driverStore.js";
 import { MemoryDriverStore } from "./store/memoryDriverStore.js";
+import { RedisDriverStore } from "./store/redisDriverStore.js";
 
 const config = loadConfig(process.env);
-const server = createFleetServer({ ...config, store: new MemoryDriverStore() });
+const store = await openStore(config.redisUrl);
+const server = createFleetServer({ ...config, store });
 
 server.httpServer.listen(config.port, () => {
   console.log(`Backend listening on port ${config.port}`);
   console.log(`Driver auth: ${config.driverToken ? "on" : "off"}`);
   console.log(`Dashboard auth: ${config.dashboardToken ? "on" : "off"}`);
+  console.log(`Redis: ${config.redisUrl ? "on" : "off, drivers are only in memory"}`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, async () => {
     console.log(`${signal} received, shutting down`);
     await server.close();
+    await store.close();
     process.exit(0);
   });
+}
+
+async function openStore(redisUrl: string): Promise<DriverStore> {
+  if (!redisUrl) return new MemoryDriverStore();
+  return RedisDriverStore.load(await connectRedis(redisUrl));
 }
