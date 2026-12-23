@@ -31,6 +31,12 @@ export const driverStateSchema = z.object({
   lastSeenAt: z.number(),
 });
 
+/** Where a driver has been, oldest point first. */
+export const driverTrailSchema = z.object({
+  driverId: driverIdSchema,
+  points: z.array(z.object({ lat: latSchema, lng: lngSchema })),
+});
+
 // Server -> client
 export const authOkMessageSchema = z.object({ type: z.literal("auth_ok") });
 
@@ -38,6 +44,7 @@ export const snapshotMessageSchema = z.object({
   type: z.literal("snapshot"),
   serverTime: z.number(),
   drivers: z.array(driverStateSchema),
+  trails: z.array(driverTrailSchema),
 });
 
 export const driverUpdateMessageSchema = z.object({
@@ -62,4 +69,5 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
 export type LocationMessage = z.infer<typeof locationMessageSchema>;
 export type AuthMessage = z.infer<typeof authMessageSchema>;
 export type DriverState = z.infer<typeof driverStateSchema>;
+export type DriverTrail = z.infer<typeof driverTrailSchema>;
 export type ServerMessage = z.infer<typeof serverMessageSchema>;

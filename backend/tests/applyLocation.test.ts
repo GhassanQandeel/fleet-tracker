@@ -53,6 +53,47 @@ describe("valid locations", () => {
   });
 });
 
+describe("trails", () => {
+  const drive = (driverId: string, lat: number, timestamp: number) =>
+    applyLocation(store, { ...location, driverId, lat, timestamp }, NOW);
+
+  it("remembers where each driver has been", async () => {
+    await drive("driver-1", 31.95, NOW);
+    await drive("driver-2", 31.8, NOW);
+    await drive("driver-1", 31.96, NOW + 1);
+
+    expect(await store.getTrails()).toEqual([
+      {
+        driverId: "driver-1",
+        points: [
+          { lat: 31.95, lng: location.lng },
+          { lat: 31.96, lng: location.lng },
+        ],
+      },
+      { driverId: "driver-2", points: [{ lat: 31.8, lng: location.lng }] },
+    ]);
+  });
+
+  it("leaves out late, duplicate and invalid locations", async () => {
+    await drive("driver-1", 31.95, NOW);
+    await drive("driver-1", 31.96, NOW - 1);
+    await drive("driver-1", 31.97, NOW);
+    await drive("driver-1", 200, NOW + 1);
+
+    const [trail] = await store.getTrails();
+    expect(trail?.points).toEqual([{ lat: 31.95, lng: location.lng }]);
+  });
+
+  it("does not grow while the driver is parked", async () => {
+    await drive("driver-1", 31.95, NOW);
+    await drive("driver-1", 31.95001, NOW + 1); // about 1 meter
+
+    const [trail] = await store.getTrails();
+    expect(trail?.points).toHaveLength(1);
+    expect(await store.getAll()).toMatchObject([{ lat: 31.95001 }]);
+  });
+});
+
 describe("invalid locations", () => {
   it.each([
     ["lat above 90", { ...location, lat: 90.1 }],

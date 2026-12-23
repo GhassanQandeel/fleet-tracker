@@ -31,7 +31,7 @@ describe("live updates", () => {
     const { connect } = await startServer();
     const dashboards = await Promise.all([connect("/ws/dashboard"), connect("/ws/dashboard")]);
     for (const dashboard of dashboards) {
-      expect(await dashboard.next()).toMatchObject({ type: "snapshot", drivers: [] });
+      expect(await dashboard.next()).toMatchObject({ type: "snapshot", drivers: [], trails: [] });
     }
 
     const driver = await connect("/ws/driver");
@@ -65,6 +65,24 @@ describe("live updates", () => {
     expect(await late.next()).toMatchObject({
       type: "driver_update",
       driver: { driverId: "driver-2" },
+    });
+  });
+
+  it("sends a new dashboard where the drivers have been", async () => {
+    const { connect } = await startServer();
+    const early = await connect("/ws/dashboard");
+    await early.next();
+    const driver = await connect("/ws/driver");
+    const now = Date.now();
+    driver.send(location("driver-1", { lat: 31.95, timestamp: now }));
+    driver.send(location("driver-1", { lat: 31.96, timestamp: now + 1 }));
+    await early.next();
+    await early.next();
+
+    const late = await connect("/ws/dashboard");
+    expect(await late.next()).toMatchObject({
+      type: "snapshot",
+      trails: [{ driverId: "driver-1", points: [{ lat: 31.95 }, { lat: 31.96 }] }],
     });
   });
 

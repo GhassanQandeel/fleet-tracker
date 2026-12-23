@@ -1,7 +1,7 @@
 import { setTimeout as wait } from "node:timers/promises";
+import { distanceBetween, offsetPoint } from "@fleet/shared";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { DriverClient, type DriverClientOptions } from "../src/driverClient.js";
-import { distanceBetween, offsetPoint } from "../src/geo.js";
 import { RoutePath } from "../src/routePath.js";
 import { Vehicle } from "../src/vehicle.js";
 import { startBackend } from "../../backend/tests/helpers/startBackend.js";

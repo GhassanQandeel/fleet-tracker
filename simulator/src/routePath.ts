@@ -1,4 +1,4 @@
-import { distanceBetween, type Point } from "./geo.js";
+import { distanceBetween, type Point } from "@fleet/shared";
 
 interface Segment {
   from: Point;

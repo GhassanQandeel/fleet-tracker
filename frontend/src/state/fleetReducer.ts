@@ -1,10 +1,12 @@
-import type { DriverState, ServerMessage } from "@fleet/shared";
+import { addToTrail, type DriverState, type Point, type ServerMessage } from "@fleet/shared";
 
 export type ConnectionStatus = "connecting" | "live" | "reconnecting" | "refused";
 
 export interface FleetState {
   connection: ConnectionStatus;
   drivers: ReadonlyMap<string, DriverState>;
+  /** Where each driver has been, oldest point first. */
+  trails: ReadonlyMap<string, Point[]>;
   /** Server time minus this computer's time, because this clock may be wrong. */
   clockOffset: number;
 }
@@ -17,6 +19,7 @@ export type FleetAction =
 export const initialFleetState: FleetState = {
   connection: "connecting",
   drivers: new Map(),
+  trails: new Map(),
   clockOffset: 0,
 };
 
@@ -38,14 +41,19 @@ function applyMessage(state: FleetState, message: ServerMessage, receivedAt: num
       return {
         connection: "live",
         drivers: new Map(message.drivers.map((driver) => [driver.driverId, driver])),
+        trails: new Map(message.trails.map((trail) => [trail.driverId, trail.points])),
         clockOffset: message.serverTime - receivedAt,
       };
-    case "driver_update":
+    case "driver_update": {
+      const { driver } = message;
+      const trail = addToTrail(state.trails.get(driver.driverId) ?? [], driver);
       return {
         ...state,
-        drivers: new Map(state.drivers).set(message.driver.driverId, message.driver),
+        drivers: new Map(state.drivers).set(driver.driverId, driver),
+        trails: new Map(state.trails).set(driver.driverId, trail),
         clockOffset: message.serverTime - receivedAt,
       };
+    }
     default:
       return state;
   }

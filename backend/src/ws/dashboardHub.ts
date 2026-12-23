@@ -11,10 +11,10 @@ export class DashboardHub {
 
   /** Sends the snapshot first, then starts sending live updates. */
   async add(socket: WebSocket): Promise<void> {
-    const drivers = await this.store.getAll();
+    const [drivers, trails] = await Promise.all([this.store.getAll(), this.store.getTrails()]);
     if (socket.readyState !== WebSocket.OPEN) return;
 
-    send(socket, { type: "snapshot", serverTime: Date.now(), drivers });
+    send(socket, { type: "snapshot", serverTime: Date.now(), drivers, trails });
     this.dashboards.add(socket);
     socket.on("close", () => this.dashboards.delete(socket));
   }

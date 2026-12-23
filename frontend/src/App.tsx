@@ -25,6 +25,7 @@ export function App() {
       <FleetMap
         ref={mapRef}
         drivers={drivers}
+        trails={fleet.trails}
         serverNow={serverNow}
         selectedId={selectedId}
         onSelect={selectDriver}
