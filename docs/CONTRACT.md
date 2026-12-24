@@ -1,118 +1,149 @@
-# API Contract
+# API contract
 
-All times are Unix milliseconds. All WebSocket messages are JSON text.
+> This page answers: **what exactly do the messages look like?**
 
-## Endpoints
+All times are Unix milliseconds. All WebSocket messages are JSON text. The examples come
+from the running project.
 
-| Endpoint            | Purpose                       |
-| ------------------- | ----------------------------- |
-| `WS /ws/driver`     | Drivers send locations        |
-| `WS /ws/dashboard`  | Dashboards receive updates    |
-| `GET /drivers`      | Current snapshot              |
-| `GET /health`       | Returns `{ "status": "ok" }`  |
+| Endpoint           | Purpose                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| `WS /ws/driver`    | Drivers send locations                                             |
+| `WS /ws/dashboard` | Dashboards receive the snapshot and live updates                   |
+| `GET /drivers`     | Last known location of every driver                                |
+| `GET /health`      | `{"status":"ok"}`. For Docker's check, not reachable through Nginx |
 
-## Driver -> server
+## Driver to server: location
 
+```json
+{ "driverId": "driver-1", "lat": 31.9038, "lng": 35.2034, "timestamp": 1798129822380 }
 ```
-{ "driverId": string, "lat": number, "lng": number, "timestamp": number }
-```
 
-- An optional `"type": "location"` field is also accepted.
-- Unknown fields are ignored.
+| Field       | Rule                                                                |
+| ----------- | ------------------------------------------------------------------- |
+| `driverId`  | Text with 1 to 64 characters                                        |
+| `lat`       | Number from -90 to 90                                               |
+| `lng`       | Number from -180 to 180                                             |
+| `timestamp` | When the driver measured it. At most 60 seconds ahead of the server |
 
-## Server -> dashboard
+- A location that is not newer than the last one from the same driver is ignored: it is not
+  stored, not broadcast, and no error is sent.
+- An optional `"type": "location"` is also accepted. Unknown fields are ignored.
+
+## Server to dashboard: snapshot
 
 Sent once, as soon as the dashboard is allowed in:
 
-```
-{ "type": "snapshot", "serverTime": number,
-  "drivers": DriverState[], "trails": DriverTrail[] }
-```
-
-Sent for every accepted location:
-
-```
-{ "type": "driver_update", "serverTime": number, "driver": DriverState }
-```
-
-## DriverState
-
-```
-{ "driverId": string, "lat": number, "lng": number,
-  "timestamp": number, "lastSeenAt": number }
-```
-
-`timestamp` comes from the driver. `lastSeenAt` is set by the server when it
-accepts the location.
-
-## DriverTrail
-
-```
-{ "driverId": string, "points": [{ "lat": number, "lng": number }] }
+```json
+{
+  "type": "snapshot",
+  "serverTime": 1798129823897,
+  "drivers": [
+    {
+      "driverId": "driver-1",
+      "lat": 31.9038,
+      "lng": 35.2034,
+      "timestamp": 1798129822380,
+      "lastSeenAt": 1798129822708
+    }
+  ],
+  "trails": [
+    {
+      "driverId": "driver-1",
+      "points": [
+        { "lat": 31.9031, "lng": 35.202 },
+        { "lat": 31.9038, "lng": 35.2034 }
+      ]
+    }
+  ]
+}
 ```
 
-Where the driver has been, oldest point first. An accepted location is added
-when it is more than 15 m from the last point. If it is more than 500 m away, the
-trail starts again from there. Only the newest 100 points are kept.
+- `lastSeenAt` is when the server accepted the location, by the server's clock.
+- `points` starts with the oldest point. The rules are in
+  [How trails work](HOW-IT-WORKS.md#how-trails-work).
+- Both lists are empty when there are no drivers.
 
-Trails are sent only in the snapshot. After that, dashboards add each
-`driver_update` to the trail with the same rule.
+## Server to dashboard: driver_update
+
+Sent to every dashboard for every accepted location:
+
+```json
+{
+  "type": "driver_update",
+  "serverTime": 1798129822708,
+  "driver": {
+    "driverId": "driver-1",
+    "lat": 31.9038,
+    "lng": 35.2034,
+    "timestamp": 1798129822380,
+    "lastSeenAt": 1798129822708
+  }
+}
+```
+
+It has no trail. The dashboard adds the position to the trail with the same rules.
+
+A driver is offline when more than 10 seconds have passed since `lastSeenAt`. The dashboard
+calculates this and uses `serverTime` to correct its own clock.
 
 ## GET /drivers
 
-`200` with `DriverState[]`, or `[]` if there are no drivers.
+Status `200` with a list, or `[]` when there are no drivers:
 
-## Authentication (optional)
-
-Each WebSocket endpoint has its own token, because the dashboard token is
-visible in the browser and must not allow sending driver locations.
-
-| Endpoint        | Environment variable |
-| --------------- | -------------------- |
-| `/ws/driver`    | `DRIVER_TOKEN`       |
-| `/ws/dashboard` | `DASHBOARD_TOKEN`    |
-
-If the variable is empty or not set, authentication is off for that endpoint.
-
-When authentication is on, the first message must be:
-
-```
-{ "type": "auth", "token": string }
+```json
+[
+  {
+    "driverId": "driver-1",
+    "lat": 31.9038,
+    "lng": 35.2034,
+    "timestamp": 1798129822380,
+    "lastSeenAt": 1798129822708
+  }
+]
 ```
 
-- Correct token: the server replies `{ "type": "auth_ok" }`.
-- Wrong token, any other first message, or no message within 5s: the server
-  closes the connection with code `4001`.
+No token is needed, also when the tokens below are on.
 
-When authentication is off, an auth message is answered with `auth_ok` and has
-no other effect, so clients can always send one.
+## Tokens (optional)
 
-## Validation rules
+`DRIVER_TOKEN` protects `/ws/driver`, and `DASHBOARD_TOKEN` protects `/ws/dashboard`. An
+empty token means that everyone is allowed in.
 
-- `driverId`: 1 to 64 characters.
-- `lat`: -90 to 90. `lng`: -180 to 180.
-- A `timestamp` more than 60s ahead of server time is invalid.
-- A location whose `timestamp` is not newer than the stored one for that driver
-  is ignored: it is not stored, not broadcast, and no error is sent.
+When the token is on, the first message must be:
+
+```json
+{ "type": "auth", "token": "driver123" }
+```
+
+- Correct token: the server answers `{"type":"auth_ok"}`.
+- Wrong token, another first message, or nothing within 5 seconds: the server closes the
+  connection with code `4001`.
+- When the token is off, the answer is also `auth_ok`, so a client can always send one.
 
 ## Errors
 
+The client that sent a bad message gets an error, and the connection stays open:
+
+```json
+{
+  "type": "error",
+  "code": "INVALID_MESSAGE",
+  "message": "lat: Too big: expected number to be <=90"
+}
 ```
-{ "type": "error", "code": "INVALID_JSON" | "INVALID_MESSAGE", "message": string }
-```
 
-Sent to the client that sent the bad message. The connection stays open.
-Dashboards may only send an auth message; anything else gets `INVALID_MESSAGE`.
+| Code              | Meaning                                                                      |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `INVALID_JSON`    | The message is not JSON                                                      |
+| `INVALID_MESSAGE` | A field is missing or wrong, or a dashboard sent something other than `auth` |
 
-## Connections
+## Closed connections
 
-- A message over 16 KB closes the connection with code `1009`.
-- The server pings every client every 15s and drops those that did not answer
-  the previous ping. Browsers and WebSocket libraries answer automatically.
-- When the server shuts down it closes connections with code `1001`. Clients
-  should reconnect after any unexpected close.
+| Code   | Reason                          | Should the client connect again? |
+| ------ | ------------------------------- | -------------------------------- |
+| `1001` | The server is shutting down     | Yes                              |
+| `1009` | A message was larger than 16 KB | Yes, but not with that message   |
+| `4001` | Wrong or missing token          | No, it would fail again          |
 
-## Offline rule
-
-A driver is offline when more than 10s have passed since `lastSeenAt`. The
-dashboard calculates this, using `serverTime` to correct for its own clock.
+The server pings every client every 15 seconds and drops those that did not answer the last
+ping. Browsers and WebSocket libraries answer automatically.
