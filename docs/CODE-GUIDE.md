@@ -41,7 +41,7 @@ The three apps do not use each other's code. They only share the messages and ru
 | [`reconnectDelay.ts`](../shared/src/reconnectDelay.ts) | How long to wait before connecting again            |
 | [`parseJson.ts`](../shared/src/parseJson.ts)           | Reads JSON without crashing on bad text             |
 | [`random.ts`](../shared/src/random.ts)                 | Random numbers that tests can control               |
-| [`dashboardToken.ts`](../shared/src/dashboardToken.ts) | The default dashboard token                         |
+| [`defaultTokens.ts`](../shared/src/defaultTokens.ts)   | The tokens that are used without settings           |
 | [`index.ts`](../shared/src/index.ts)                   | Lists what the other apps can use                   |
 
 ## backend

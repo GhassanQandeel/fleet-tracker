@@ -3,7 +3,7 @@
 > This page answers: **what exactly do the messages look like?**
 
 All times are Unix milliseconds. All WebSocket messages are JSON text. The examples come
-from the running project.
+from the running project. **Every client must send its [token](#tokens) first.**
 
 | Endpoint           | Purpose                                                            |
 | ------------------ | ------------------------------------------------------------------ |
@@ -106,10 +106,10 @@ Without the dashboard token, the answer is `401` with `{"error":"Wrong or missin
 
 ## Tokens
 
-| Token             | Protects                           | Default                                |
-| ----------------- | ---------------------------------- | -------------------------------------- |
-| `DASHBOARD_TOKEN` | `/ws/dashboard` and `GET /drivers` | `fleet-demo`                           |
-| `DRIVER_TOKEN`    | `/ws/driver`                       | Empty, which means everyone is allowed |
+| Token             | Protects                           | Default       |
+| ----------------- | ---------------------------------- | ------------- |
+| `DASHBOARD_TOKEN` | `/ws/dashboard` and `GET /drivers` | `fleet-demo`  |
+| `DRIVER_TOKEN`    | `/ws/driver`                       | `driver-demo` |
 
 `GET /drivers` expects the token in this header: `Authorization: Bearer fleet-demo`.
 
@@ -122,7 +122,6 @@ A WebSocket expects it in the first message:
 - Correct token: the server answers `{"type":"auth_ok"}`.
 - Wrong token, another first message, or nothing within 5 seconds: the server closes the
   connection with code `4001`.
-- When the driver token is off, the answer is also `auth_ok`, so a driver can always send one.
 
 ## Errors
 
@@ -136,10 +135,10 @@ The client that sent a bad message gets an error, and the connection stays open:
 }
 ```
 
-| Code              | Meaning                                                                      |
-| ----------------- | ---------------------------------------------------------------------------- |
-| `INVALID_JSON`    | The message is not JSON                                                      |
-| `INVALID_MESSAGE` | A field is missing or wrong, or a dashboard sent something other than `auth` |
+| Code              | Meaning                                                                    |
+| ----------------- | -------------------------------------------------------------------------- |
+| `INVALID_JSON`    | The message is not JSON                                                    |
+| `INVALID_MESSAGE` | A field is missing or wrong, or a dashboard sent something after its token |
 
 ## Closed connections
 

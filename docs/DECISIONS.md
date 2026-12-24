@@ -37,10 +37,10 @@ Each part says what I chose, why, what else was possible, and what the choice co
   allows watching. Sending locations needs the driver token, which is never in the page.
 - **Why the first message:** a browser cannot add its own headers to a WebSocket. For a
   normal request like `GET /drivers` it can, so there the token is in a header.
-- **Why the dashboard token is on by default:** nobody can forget to turn it on. The page
-  knows the default, so everything still works without settings.
+- **Why they are always on:** nobody can forget to turn them on. The page and the simulator
+  know the default tokens, so everything still works without settings.
 - **Instead of:** putting the token in the address. Addresses often end up in log files.
-- **The cost:** the default token is public, so real use needs its own. And all drivers share
+- **The cost:** the default tokens are public, so real use needs its own. And all drivers share
   one token, so one driver could send the ID of another.
 
 ## Offline: the backend's clock, checked by the page

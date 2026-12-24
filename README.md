@@ -33,7 +33,8 @@ Something does not work? See [common problems](docs/DEVELOPMENT.md#common-proble
 - **Stop the backend** with `docker-compose stop backend`, then start it with
   `docker-compose start backend`. The page connects again by itself.
 
-More of these are in [What can fail](docs/FAILURES.md#try-it-yourself).
+More of these are in [What can fail](docs/FAILURES.md#try-it-yourself). You can also
+[become a driver yourself](docs/FAILURES.md#a-client-sends-a-bad-message).
 
 ## How it works
 
@@ -56,8 +57,10 @@ flowchart TD
 | `ws://localhost:8080/ws/driver`    | Drivers send locations here         |
 | `ws://localhost:8080/ws/dashboard` | Dashboards receive locations here   |
 
-The list of drivers needs the dashboard token, which is `fleet-demo` by default. In Windows
-PowerShell, write `curl.exe` instead of `curl`:
+**Everything except the page itself needs a token.** By default, drivers use `driver-demo` and
+dashboards use `fleet-demo`. [Tokens](docs/CONTRACT.md#tokens) shows how a WebSocket sends it.
+This command reads the list of drivers. In Windows PowerShell, write `curl.exe` instead of
+`curl`:
 
 ```
 curl -H "Authorization: Bearer fleet-demo" http://localhost:8080/drivers
@@ -74,12 +77,12 @@ curl -H "Authorization: Bearer fleet-demo" http://localhost:8080/drivers
 | Live map, list with last-seen times, offline after 10 seconds | [frontend/src](frontend/src)                             |
 | Everything with one `docker-compose up`                       | [docker-compose.yml](docker-compose.yml)                 |
 
-| Bonus                                           | Where                                                               |
-| ----------------------------------------------- | ------------------------------------------------------------------- |
-| Connecting again after a lost connection        | [The backend stops](docs/FAILURES.md#the-backend-stops)             |
-| Redis: drivers and trails survive a restart     | [How drivers are saved](docs/HOW-IT-WORKS.md#how-drivers-are-saved) |
-| Trails on the map                               | [How trails work](docs/HOW-IT-WORKS.md#how-trails-work)             |
-| Token for the WebSocket, and for `GET /drivers` | [Tokens](docs/CONTRACT.md#tokens)                                   |
+| Bonus                                        | Where                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------- |
+| Connecting again after a lost connection     | [The backend stops](docs/FAILURES.md#the-backend-stops)             |
+| Redis: drivers and trails survive a restart  | [How drivers are saved](docs/HOW-IT-WORKS.md#how-drivers-are-saved) |
+| Trails on the map                            | [How trails work](docs/HOW-IT-WORKS.md#how-trails-work)             |
+| Tokens for the WebSockets and `GET /drivers` | [Tokens](docs/CONTRACT.md#tokens)                                   |
 
 ## Read more
 

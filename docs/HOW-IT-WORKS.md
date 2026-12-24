@@ -14,7 +14,7 @@ The parts of the project are in the [diagram in the README](../README.md#how-it-
 | **Snapshot**  | The first message to a dashboard: all drivers and trails as they are now      |
 | **Broadcast** | Sending one update to every open dashboard                                    |
 | **Trail**     | The line behind a driver that shows where it has been                         |
-| **Token**     | A shared password. Dashboards always need one, drivers only if you turn it on |
+| **Token**     | A shared password that every driver and every dashboard sends first           |
 | **Heartbeat** | A short "are you there?" every 15 seconds. It finds connections that are dead |
 
 ## The journey of one location
@@ -27,6 +27,7 @@ sequenceDiagram
   participant R as Redis
   P->>B: connect and send the token
   B->>P: snapshot (all drivers and trails)
+  D->>B: connect and send the token
   loop every 2 to 3 seconds
     D->>B: location
     B->>B: check it, then save it in memory

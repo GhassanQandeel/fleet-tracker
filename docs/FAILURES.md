@@ -85,15 +85,17 @@ browsers first ask you to type `allow pasting`.
 ```js
 const driver = new WebSocket("ws://localhost:8080/ws/driver");
 driver.onmessage = (event) => console.log(event.data);
+driver.onopen = () => driver.send(JSON.stringify({ type: "auth", token: "driver-demo" }));
 ```
 
-Send something that is not a location. You get an error, and the connection stays open:
+The answer `{"type":"auth_ok"}` means that the token is correct. Now send something that is not a
+location. You get an error, and the connection stays open:
 
 ```js
 driver.send("hello");
 ```
 
-Now send a real one. A new driver called `me` appears on the map, and it is offline 10
+Then send a real one. A new driver called `me` appears on the map, and it is offline 10
 seconds later:
 
 ```js
