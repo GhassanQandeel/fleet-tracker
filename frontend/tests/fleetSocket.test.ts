@@ -1,10 +1,10 @@
 import { setTimeout as wait } from "node:timers/promises";
 import type { ServerMessage } from "@fleet/shared";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { startBackend } from "../../backend/tests/helpers/startBackend.js";
+import { startBackend, tokens } from "../../backend/tests/helpers/startBackend.js";
 import { openFleetSocket } from "../src/hooks/fleetSocket";
 
-function openDashboard(url: string, token = "") {
+function openDashboard(url: string, token = tokens.dashboardToken) {
   const messages: ServerMessage[] = [];
   const onLost = vi.fn();
   const onRefused = vi.fn();
@@ -26,6 +26,7 @@ async function sendLocation(driverUrl: string, driverId: string) {
   const socket = new WebSocket(driverUrl);
   onTestFinished(() => socket.close());
   await new Promise((resolve) => (socket.onopen = resolve));
+  socket.send(JSON.stringify({ type: "auth", token: tokens.driverToken }));
   socket.send(JSON.stringify({ driverId, lat: 31.9, lng: 35.2, timestamp: Date.now() }));
 }
 
@@ -44,15 +45,8 @@ describe("openFleetSocket", () => {
     );
   });
 
-  it("connects with the correct token", async () => {
-    const backend = await startBackend({ dashboardToken: "secret" });
-    const dashboard = openDashboard(backend.dashboardUrl, "secret");
-
-    await vi.waitFor(() => expect(dashboard.received("snapshot")).toHaveLength(1));
-  });
-
   it("reports a wrong token once and does not try again", async () => {
-    const backend = await startBackend({ dashboardToken: "secret" });
+    const backend = await startBackend();
     const dashboard = openDashboard(backend.dashboardUrl, "wrong");
 
     await vi.waitFor(() => expect(dashboard.onRefused).toHaveBeenCalled());

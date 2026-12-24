@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { DriverClient, type DriverClientOptions } from "../src/driverClient.js";
 import { RoutePath } from "../src/routePath.js";
 import { Vehicle } from "../src/vehicle.js";
-import { startBackend } from "../../backend/tests/helpers/startBackend.js";
+import { startBackend, tokens } from "../../backend/tests/helpers/startBackend.js";
 
 const start = { lat: 31.905, lng: 35.204 };
 const road = new RoutePath([start, offsetPoint(start, 1_000, 0), start]);
@@ -12,7 +12,7 @@ const road = new RoutePath([start, offsetPoint(start, 1_000, 0), start]);
 function startDriver(options: Pick<DriverClientOptions, "url"> & Partial<DriverClientOptions>) {
   const driver = new DriverClient({
     driverId: "driver-1",
-    token: "",
+    token: tokens.driverToken,
     vehicle: new Vehicle(road, 0),
     onAuthFailed: () => {},
     nextSendDelay: () => 20,
@@ -43,15 +43,8 @@ describe("DriverClient", () => {
     });
   });
 
-  it("connects with the correct token", async () => {
-    const backend = await startBackend({ driverToken: "secret" });
-    startDriver({ url: backend.driverUrl, token: "secret" });
-
-    await vi.waitFor(async () => expect(await backend.getDrivers()).toHaveLength(1));
-  });
-
   it("reports a wrong token once and does not try again", async () => {
-    const backend = await startBackend({ driverToken: "secret" });
+    const backend = await startBackend();
     const onAuthFailed = vi.fn();
     startDriver({ url: backend.driverUrl, token: "wrong", onAuthFailed });
 

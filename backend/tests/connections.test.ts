@@ -3,11 +3,11 @@ import { location, startServer } from "./helpers/testServer.js";
 
 describe("connections", () => {
   it("keeps updating other dashboards when one disconnects", async () => {
-    const { connect } = await startServer();
-    const leaving = await connect("/ws/dashboard");
-    const staying = await connect("/ws/dashboard");
+    const { connectDriver, connectDashboard } = await startServer();
+    const leaving = await connectDashboard();
+    const staying = await connectDashboard();
     await staying.next();
-    const driver = await connect("/ws/driver");
+    const driver = await connectDriver();
 
     leaving.socket.terminate();
     await leaving.closed;
@@ -17,25 +17,23 @@ describe("connections", () => {
   });
 
   it("keeps a driver's last location after it disconnects", async () => {
-    const { httpUrl, connect } = await startServer();
-    const dashboard = await connect("/ws/dashboard");
+    const { connectDriver, connectDashboard, getDrivers } = await startServer();
+    const dashboard = await connectDashboard();
     await dashboard.next();
-    const driver = await connect("/ws/driver");
+    const driver = await connectDriver();
     driver.send(location("driver-1"));
     await dashboard.next();
 
     driver.socket.close();
     await driver.closed;
 
-    expect(await (await fetch(`${httpUrl}/drivers`)).json()).toMatchObject([
-      { driverId: "driver-1" },
-    ]);
+    expect(await getDrivers()).toMatchObject([{ driverId: "driver-1" }]);
   });
 
   it("drops a client that stops answering pings and keeps the others", async () => {
-    const { connect } = await startServer({ heartbeatMs: 100 });
-    const healthy = await connect("/ws/dashboard");
-    const dead = await connect("/ws/driver", { autoPong: false });
+    const { connectDriver, connectDashboard } = await startServer({ heartbeatMs: 100 });
+    const healthy = await connectDashboard();
+    const dead = await connectDriver({ autoPong: false });
 
     // 1006 means the connection ended without a normal close
     expect(await dead.closed).toBe(1006);
@@ -43,8 +41,8 @@ describe("connections", () => {
   });
 
   it("closes an oversized message with 1009 and keeps running", async () => {
-    const { httpUrl, connect } = await startServer();
-    const client = await connect("/ws/driver");
+    const { httpUrl, connectDriver } = await startServer();
+    const client = await connectDriver();
     client.send({ padding: "x".repeat(20 * 1024) });
 
     expect(await client.closed).toBe(1009);
@@ -59,8 +57,8 @@ describe("connections", () => {
   });
 
   it("closes clients with 1001 when the server shuts down", async () => {
-    const { server, connect } = await startServer();
-    const client = await connect("/ws/dashboard");
+    const { server, connectDashboard } = await startServer();
+    const client = await connectDashboard();
 
     await server.close();
 

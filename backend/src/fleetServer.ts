@@ -58,7 +58,7 @@ export function createFleetServer(options: FleetServerOptions): FleetServer {
             send(socket, {
               type: "error",
               code: "INVALID_MESSAGE",
-              message: "Dashboards can only send an auth message",
+              message: "Dashboards cannot send messages",
             }),
         }),
     ],

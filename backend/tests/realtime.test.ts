@@ -11,30 +11,30 @@ describe("REST API", () => {
   });
 
   it("returns [] when there are no drivers, then the current state", async () => {
-    const { httpUrl, connect } = await startServer();
-    expect(await (await fetch(`${httpUrl}/drivers`)).json()).toEqual([]);
+    const { connectDriver, connectDashboard, getDrivers } = await startServer();
+    expect(await getDrivers()).toEqual([]);
 
-    const dashboard = await connect("/ws/dashboard");
+    const dashboard = await connectDashboard();
     await dashboard.next();
-    const driver = await connect("/ws/driver");
+    const driver = await connectDriver();
     const sent = location("driver-1");
     driver.send(sent);
     await dashboard.next();
 
-    const drivers = await (await fetch(`${httpUrl}/drivers`)).json();
+    const drivers = await getDrivers();
     expect(drivers).toEqual([{ ...sent, lastSeenAt: expect.any(Number) }]);
   });
 });
 
 describe("live updates", () => {
   it("sends each update to every dashboard", async () => {
-    const { connect } = await startServer();
-    const dashboards = await Promise.all([connect("/ws/dashboard"), connect("/ws/dashboard")]);
+    const { connectDriver, connectDashboard } = await startServer();
+    const dashboards = await Promise.all([connectDashboard(), connectDashboard()]);
     for (const dashboard of dashboards) {
       expect(await dashboard.next()).toMatchObject({ type: "snapshot", drivers: [], trails: [] });
     }
 
-    const driver = await connect("/ws/driver");
+    const driver = await connectDriver();
     const sent = location("driver-1");
     driver.send(sent);
 
@@ -48,14 +48,14 @@ describe("live updates", () => {
   });
 
   it("sends a new dashboard the snapshot first, then updates", async () => {
-    const { connect } = await startServer();
-    const early = await connect("/ws/dashboard");
+    const { connectDriver, connectDashboard } = await startServer();
+    const early = await connectDashboard();
     await early.next();
-    const driver = await connect("/ws/driver");
+    const driver = await connectDriver();
     driver.send(location("driver-1"));
     await early.next();
 
-    const late = await connect("/ws/dashboard");
+    const late = await connectDashboard();
     expect(await late.next()).toMatchObject({
       type: "snapshot",
       drivers: [{ driverId: "driver-1" }],
@@ -69,17 +69,17 @@ describe("live updates", () => {
   });
 
   it("sends a new dashboard where the drivers have been", async () => {
-    const { connect } = await startServer();
-    const early = await connect("/ws/dashboard");
+    const { connectDriver, connectDashboard } = await startServer();
+    const early = await connectDashboard();
     await early.next();
-    const driver = await connect("/ws/driver");
+    const driver = await connectDriver();
     const now = Date.now();
     driver.send(location("driver-1", { lat: 31.95, timestamp: now }));
     driver.send(location("driver-1", { lat: 31.951, timestamp: now + 1 }));
     await early.next();
     await early.next();
 
-    const late = await connect("/ws/dashboard");
+    const late = await connectDashboard();
     expect(await late.next()).toMatchObject({
       type: "snapshot",
       trails: [{ driverId: "driver-1", points: [{ lat: 31.95 }, { lat: 31.951 }] }],
@@ -87,10 +87,10 @@ describe("live updates", () => {
   });
 
   it("does not broadcast old, duplicate or invalid locations", async () => {
-    const { connect } = await startServer();
-    const dashboard = await connect("/ws/dashboard");
+    const { connectDriver, connectDashboard } = await startServer();
+    const dashboard = await connectDashboard();
     await dashboard.next();
-    const driver = await connect("/ws/driver");
+    const driver = await connectDriver();
     const now = Date.now();
 
     driver.send(location("driver-1", { timestamp: now }));
@@ -107,10 +107,10 @@ describe("live updates", () => {
 
 describe("bad messages", () => {
   it("answers with an error and keeps the connection working", async () => {
-    const { connect } = await startServer();
-    const dashboard = await connect("/ws/dashboard");
+    const { connectDriver, connectDashboard } = await startServer();
+    const dashboard = await connectDashboard();
     await dashboard.next();
-    const driver = await connect("/ws/driver");
+    const driver = await connectDriver();
 
     driver.socket.send("{not json");
     expect(await driver.next()).toMatchObject({ type: "error", code: "INVALID_JSON" });
@@ -127,13 +127,13 @@ describe("bad messages", () => {
   });
 
   it("does not let a dashboard send locations", async () => {
-    const { httpUrl, connect } = await startServer();
-    const dashboard = await connect("/ws/dashboard");
+    const { connectDashboard, getDrivers } = await startServer();
+    const dashboard = await connectDashboard();
     await dashboard.next();
 
     dashboard.send(location("fake"));
 
     expect(await dashboard.next()).toMatchObject({ type: "error", code: "INVALID_MESSAGE" });
-    expect(await (await fetch(`${httpUrl}/drivers`)).json()).toEqual([]);
+    expect(await getDrivers()).toEqual([]);
   });
 });

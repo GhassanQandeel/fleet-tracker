@@ -3,18 +3,15 @@ import { onTestFinished } from "vitest";
 import { createFleetServer } from "../../src/fleetServer.js";
 import { MemoryDriverStore } from "../../src/store/memoryDriverStore.js";
 
-interface BackendOptions {
-  /** Port 0 means any free port. */
-  port?: number;
-  driverToken?: string;
-  dashboardToken?: string;
-}
+export const tokens = { driverToken: "driver-secret", dashboardToken: "dashboard-secret" };
 
-/** Starts the real backend, so the other apps can be tested against it. */
-export async function startBackend(options: BackendOptions = {}) {
-  const { port = 0, driverToken = "", dashboardToken = "" } = options;
+/**
+ * Starts the real backend, so the other apps can be tested against it. Port 0
+ * means any free port.
+ */
+export async function startBackend({ port = 0 } = {}) {
   const store = new MemoryDriverStore();
-  const server = createFleetServer({ store, driverToken, dashboardToken });
+  const server = createFleetServer({ store, ...tokens });
   await new Promise<void>((resolve) => server.httpServer.listen(port, "127.0.0.1", resolve));
   const address = server.httpServer.address() as AddressInfo;
 
