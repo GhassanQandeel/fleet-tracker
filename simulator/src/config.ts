@@ -1,3 +1,5 @@
+import { DEFAULT_DRIVER_TOKEN } from "@fleet/shared";
+
 const MAX_DRIVERS = 100;
 
 export interface Config {
@@ -19,5 +21,5 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     );
   }
 
-  return { url, driverCount, token: env.DRIVER_TOKEN ?? "" };
+  return { url, driverCount, token: env.DRIVER_TOKEN || DEFAULT_DRIVER_TOKEN };
 }
