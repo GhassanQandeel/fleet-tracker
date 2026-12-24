@@ -1,8 +1,9 @@
 # Live Fleet Tracker
 
-Simulated drivers send GPS locations over WebSocket to a backend, which
-broadcasts them to a web dashboard with a live map and a trail behind each
-driver.
+Drivers send their GPS location, and everyone who has the dashboard open sees them move on
+a live map. The drivers are simulated and drive through Ramallah and Al-Bireh.
+
+![The dashboard: a map with six drivers and their trails, and a list with the last-seen times](docs/images/dashboard.png)
 
 ## Run it
 
@@ -14,22 +15,39 @@ cd fleet-tracker
 docker-compose up
 ```
 
-When the logs show `driver-1: connected`, open **http://localhost:8080**. The
-first start takes a minute or two, because it builds the images. If
-`docker-compose` is not found, use `docker compose` with a space. If port 8080
-is already in use, change `WEB_PORT` in the [settings](docs/DEVELOPMENT.md#settings).
+The first start takes a minute or two. When the logs show `driver-1: connected`, open
+**http://localhost:8080**.
 
-Press Ctrl+C to stop. `docker-compose down` also removes the containers, but keeps
-the saved drivers. `docker-compose down -v` deletes those too.
+Press Ctrl+C to stop. The drivers stay saved for the next start. To delete them too, run
+`docker-compose down -v`.
 
-| Service     | What it does                                                   |
-| ----------- | -------------------------------------------------------------- |
-| `redis`     | Saves drivers and trails, so they survive a restart            |
-| `backend`   | Receives locations and broadcasts them to every dashboard      |
-| `simulator` | Fake drivers that send their location every 2 to 3 seconds     |
-| `frontend`  | Nginx: serves the dashboard and passes requests to the backend |
+Something does not work? See [common problems](docs/DEVELOPMENT.md#common-problems).
 
-Only the frontend is open to your computer, so everything uses one address:
+## Try this
+
+- **Click a driver** in the list or on the map. The map moves to it and highlights its
+  trail.
+- **Wait about a minute.** One driver loses its signal, turns gray, and comes back. This is on
+  purpose.
+- **Open a second window.** Both show the same drivers at the same time.
+- **Stop the backend** with `docker-compose stop backend`, then start it with
+  `docker-compose start backend`. The page connects again by itself.
+
+More of these are in [What can fail](docs/FAILURES.md#try-it-yourself).
+
+## How it works
+
+```mermaid
+flowchart LR
+  simulator["simulator<br>fake drivers"] -->|WebSocket| backend["backend<br>checks, saves, broadcasts"]
+  backend --> redis[("redis<br>saved drivers")]
+  backend <-->|WebSocket| frontend["frontend<br>Nginx and the page"]
+  frontend <--> browser["your browser<br>live map"]
+```
+
+1. Each driver sends its location every 2 to 3 seconds.
+2. The backend checks it, saves it and sends it to every open dashboard.
+3. The page moves the marker. A driver that is silent for more than 10 seconds is offline.
 
 | Address                            | Purpose                             |
 | ---------------------------------- | ----------------------------------- |
@@ -38,67 +56,46 @@ Only the frontend is open to your computer, so everything uses one address:
 | `ws://localhost:8080/ws/driver`    | Drivers send locations here         |
 | `ws://localhost:8080/ws/dashboard` | Dashboards receive locations here   |
 
-The messages are described in the [API contract](docs/CONTRACT.md).
+## The task
 
-## Structure
+| Required                                                      | Where                                                    |
+| ------------------------------------------------------------- | -------------------------------------------------------- |
+| WebSocket backend for several drivers and dashboards          | [backend/src/ws](backend/src/ws)                         |
+| Last location in memory                                       | [backend/src/store](backend/src/store)                   |
+| `GET /drivers`                                                | [backend/src/http/routes.ts](backend/src/http/routes.ts) |
+| Simulator with 3 to 5 drivers, every 2 to 3 seconds           | [simulator/src](simulator/src)                           |
+| Live map, list with last-seen times, offline after 10 seconds | [frontend/src](frontend/src)                             |
+| Everything with one `docker-compose up`                       | [docker-compose.yml](docker-compose.yml)                 |
 
-| Folder       | Purpose                                              |
-| ------------ | ---------------------------------------------------- |
-| `docs/`      | API contract                                         |
-| `shared/`    | Message schemas and types used by every app          |
-| `backend/`   | WebSocket server and REST API                        |
-| `simulator/` | Fake drivers that move through Ramallah              |
-| `frontend/`  | Dashboard with the live map and driver list          |
+| Bonus                                       | Where                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| Connecting again after a lost connection    | [The backend stops](docs/FAILURES.md#the-backend-stops)             |
+| Redis: drivers and trails survive a restart | [How drivers are saved](docs/HOW-IT-WORKS.md#how-drivers-are-saved) |
+| Trails on the map                           | [How trails work](docs/HOW-IT-WORKS.md#how-trails-work)             |
+| Token for the WebSocket                     | [Tokens](docs/CONTRACT.md#tokens-optional)                          |
 
-One `Dockerfile` builds the three images of this project, because all of them need
-`shared/`.
+## Read more
 
-## Development
+| Page                                 | Question it answers                         |
+| ------------------------------------ | ------------------------------------------- |
+| [How it works](docs/HOW-IT-WORKS.md) | What happens to one location?               |
+| [Code guide](docs/CODE-GUIDE.md)     | Which file does what, and where do I start? |
+| [Decisions](docs/DECISIONS.md)       | Why was it built this way?                  |
+| [What can fail](docs/FAILURES.md)    | What happens when something breaks?         |
+| [API contract](docs/CONTRACT.md)     | What exactly do the messages look like?     |
+| [Development](docs/DEVELOPMENT.md)   | How do I change the settings or the code?   |
 
-Settings, tests and running without Docker are in the
-[development guide](docs/DEVELOPMENT.md).
+## What I would improve with more time
 
-## How the dashboard behaves
+- **Protect `GET /drivers`** with a token. Today only the WebSockets have one.
+- **Real accounts:** a login for users, and one token per driver instead of a shared one.
+- **HTTPS**, so nobody on the way can read locations or tokens.
+- **Several backends** for many more drivers, with Redis passing updates between them.
+- **Long history** in a database such as PostgreSQL, to replay a whole day.
+- **Remove old drivers from the running map.** Today they stay in the list as offline.
+- **Automatic tests on GitHub** for every pull request.
 
-- Markers slide to each new position. After a gap of more than 10 seconds they
-  jump, because the path in between is unknown.
-- Each driver leaves a trail of its last 100 points, which is about 5 minutes of
-  driving. Points are more than 15 meters apart, because GPS moves by a few
-  meters even when a car is parked.
-- After a lost signal, the trail continues with a straight line, because the path
-  in between is unknown. After a jump of more than 500 meters, a new trail starts.
-- New dashboards get the trails at once, so they are still there after a refresh.
-- A driver is offline after 10 seconds without an update. This uses the server's
-  clock, so a wrong clock on your computer does not matter.
-- If the dashboard loses its connection, it says so, keeps the last known
-  positions and reconnects by itself. Nobody is marked offline during that time,
-  because the page cannot know.
+## Credits
 
-All colors are in `frontend/src/styles/theme.css`.
-
-## How drivers are saved
-
-- The backend works from memory. Once a second, it saves the last location and the
-  trail of every driver that changed to Redis.
-- When the backend starts, it loads them again. After a break of more than 10
-  seconds, drivers are offline until they send a new location.
-- If Redis stops, the live map continues. The backend logs a warning and saves
-  everything when Redis is back.
-- If Redis cannot be reached at the start, the backend stops with an error and
-  Docker starts it again.
-- Redis deletes a driver after 24 hours without an update. Until then, a driver that
-  no longer exists stays in the list as offline, for example after you lower
-  `DRIVER_COUNT`. `docker-compose down -v` removes all of them.
-
-## How the simulator behaves
-
-- Drivers follow real streets, change speed between 20 and 50 km/h, and sometimes
-  stop for 10 to 30 seconds. Each location is off by a few meters, like real GPS.
-- Every 30 to 60 seconds, one driver loses its signal for 15 seconds. This is on
-  purpose: it shows a driver going offline and coming back.
-- If the backend is down, drivers keep moving and reconnect by themselves. They
-  send only their current location, not the ones they missed.
-
-The routes in `simulator/src/routes.json` are © OpenStreetMap contributors
-([ODbL](https://www.openstreetmap.org/copyright)), calculated with
-[OSRM](https://project-osrm.org).
+The map and the streets are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+(ODbL). The routes were calculated with [OSRM](https://project-osrm.org).

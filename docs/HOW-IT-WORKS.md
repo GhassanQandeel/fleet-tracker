@@ -2,6 +2,8 @@
 
 > This page answers: **what happens to one GPS location, from the driver to the map?**
 
+The parts of the project are in the [diagram in the README](../README.md#how-it-works).
+
 ## Words used in these docs
 
 | Word          | Meaning                                                                       |
