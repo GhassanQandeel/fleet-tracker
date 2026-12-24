@@ -40,7 +40,11 @@ export function useSlidingMarker(driver: DriverState): RefObject<Marker | null> 
   return markerRef;
 }
 
-/** Leaflet moves the markers itself while zooming, so sliding has to wait. */
+/**
+ * Leaflet moves the markers itself during a zoom animation, so sliding has to
+ * wait. "zoomstart" would be wrong here: when someone drags the map during a
+ * flight to a driver, there is no "zoomend", and the markers would wait forever.
+ */
 function useZoomingRef(): RefObject<boolean> {
   const map = useMap();
   const zoomingRef = useRef(false);
@@ -48,8 +52,8 @@ function useZoomingRef(): RefObject<boolean> {
   useEffect(() => {
     const handleStart = () => void (zoomingRef.current = true);
     const handleEnd = () => void (zoomingRef.current = false);
-    map.on("zoomstart", handleStart).on("zoomend", handleEnd);
-    return () => void map.off("zoomstart", handleStart).off("zoomend", handleEnd);
+    map.on("zoomanim", handleStart).on("zoomend", handleEnd);
+    return () => void map.off("zoomanim", handleStart).off("zoomend", handleEnd);
   }, [map]);
 
   return zoomingRef;
