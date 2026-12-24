@@ -1,8 +1,11 @@
 // Message formats from docs/CONTRACT.md. All times are Unix milliseconds.
 import { z } from "zod";
 
-/** WebSocket close code for a wrong or missing token. */
+/** WebSocket close code for a wrong or missing token. Trying again would not help. */
 export const AUTH_FAILED_CODE = 4001;
+
+/** WebSocket close code when no token arrived in time. The client can try again. */
+export const AUTH_TIMEOUT_CODE = 4008;
 
 const driverIdSchema = z.string().min(1).max(64);
 const latSchema = z.number().min(-90).max(90);

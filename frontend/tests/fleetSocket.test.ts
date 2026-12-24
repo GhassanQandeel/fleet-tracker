@@ -1,6 +1,7 @@
 import { setTimeout as wait } from "node:timers/promises";
-import type { ServerMessage } from "@fleet/shared";
+import { AUTH_TIMEOUT_CODE, type ServerMessage } from "@fleet/shared";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { startFakeServer } from "../../backend/tests/helpers/fakeServer.js";
 import { startBackend, tokens } from "../../backend/tests/helpers/startBackend.js";
 import { openFleetSocket } from "../src/hooks/fleetSocket";
 
@@ -53,6 +54,15 @@ describe("openFleetSocket", () => {
     await wait(1_500); // longer than the first reconnect delay
     expect(dashboard.onRefused).toHaveBeenCalledTimes(1);
     expect(dashboard.onLost).not.toHaveBeenCalled();
+  });
+
+  it("tries again when its token arrived too late", async () => {
+    const server = await startFakeServer((socket) => socket.close(AUTH_TIMEOUT_CODE));
+    const dashboard = openDashboard(server.url);
+
+    await vi.waitFor(() => expect(server.connections()).toBe(2), 3_000);
+    expect(dashboard.onLost).toHaveBeenCalled();
+    expect(dashboard.onRefused).not.toHaveBeenCalled();
   });
 
   it("reconnects after the backend restarts and gets a new snapshot", async () => {

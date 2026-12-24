@@ -43,11 +43,11 @@ describe("tokens for the WebSockets", () => {
     expect(await getDrivers()).toEqual([]);
   });
 
-  it("closes with 4001 when no auth message arrives in time", async () => {
+  it("closes with 4008 when no auth message arrives in time", async () => {
     const { connect } = await startServer({ authTimeoutMs: 50 });
     const client = await connect("/ws/dashboard");
 
-    expect(await client.closed).toBe(4001);
+    expect(await client.closed).toBe(4008);
   });
 
   it("does not close an authenticated client after the auth timeout", async () => {

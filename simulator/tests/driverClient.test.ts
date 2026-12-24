@@ -1,9 +1,10 @@
 import { setTimeout as wait } from "node:timers/promises";
-import { distanceBetween, offsetPoint } from "@fleet/shared";
+import { AUTH_TIMEOUT_CODE, distanceBetween, offsetPoint } from "@fleet/shared";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { DriverClient, type DriverClientOptions } from "../src/driverClient.js";
 import { RoutePath } from "../src/routePath.js";
 import { Vehicle } from "../src/vehicle.js";
+import { startFakeServer } from "../../backend/tests/helpers/fakeServer.js";
 import { startBackend, tokens } from "../../backend/tests/helpers/startBackend.js";
 
 const start = { lat: 31.905, lng: 35.204 };
@@ -52,6 +53,15 @@ describe("DriverClient", () => {
     await wait(1_500); // longer than the first reconnect delay
     expect(onAuthFailed).toHaveBeenCalledTimes(1);
     expect(await backend.getDrivers()).toEqual([]);
+  });
+
+  it("tries again when its token arrived too late", async () => {
+    const server = await startFakeServer((socket) => socket.close(AUTH_TIMEOUT_CODE));
+    const onAuthFailed = vi.fn();
+    startDriver({ url: server.url, onAuthFailed });
+
+    await vi.waitFor(() => expect(server.connections()).toBe(2), 3_000);
+    expect(onAuthFailed).not.toHaveBeenCalled();
   });
 
   it("comes back by itself after the backend restarts", async () => {
