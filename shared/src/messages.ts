@@ -16,7 +16,11 @@ export const HEARTBEAT_MS = 2_000;
  */
 export const MAX_SILENCE_MS = 6_000;
 
-const driverIdSchema = z.string().min(1).max(64);
+// Cc, Cf and Z are the characters that cannot be seen, such as spaces.
+const driverIdSchema = z
+  .string()
+  .max(64)
+  .regex(/[^\p{Cc}\p{Cf}\p{Z}]/u, "Needs at least one visible character");
 const latSchema = z.number().min(-90).max(90);
 const lngSchema = z.number().min(-180).max(180);
 

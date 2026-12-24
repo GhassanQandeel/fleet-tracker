@@ -102,6 +102,8 @@ describe("invalid locations", () => {
     ["lng below -180", { ...location, lng: -180.1 }],
     ["lat sent as text", { ...location, lat: "31.95" }],
     ["empty driverId", { ...location, driverId: "" }],
+    ["driverId with only spaces", { ...location, driverId: "   " }],
+    ["invisible driverId", { ...location, driverId: "\u200b" }],
     ["driverId over 64 characters", { ...location, driverId: "a".repeat(65) }],
     ["missing timestamp", { driverId: "driver-1", lat: 1, lng: 1 }],
     ["wrong type", { ...location, type: "auth" }],
