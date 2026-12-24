@@ -1,19 +1,21 @@
 import { setTimeout as wait } from "node:timers/promises";
-import type { ServerMessage } from "@fleet/shared";
+import { AUTH_TIMEOUT_CODE, type ServerMessage } from "@fleet/shared";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { sendMessage, startFakeServer } from "../../backend/tests/helpers/fakeServer.js";
 import { startBackend, tokens } from "../../backend/tests/helpers/startBackend.js";
-import { openFleetSocket } from "../src/hooks/fleetSocket";
+import { openFleetSocket, type FleetSocketOptions } from "../src/hooks/fleetSocket";
 
-function openDashboard(url: string, token = tokens.dashboardToken) {
+function openDashboard(url: string, changes: Partial<FleetSocketOptions> = {}) {
   const messages: ServerMessage[] = [];
   const onLost = vi.fn();
   const onRefused = vi.fn();
   const stop = openFleetSocket({
     url,
-    token,
+    token: tokens.dashboardToken,
     onMessage: (message) => messages.push(message),
     onLost,
     onRefused,
+    ...changes,
   });
   onTestFinished(stop);
 
@@ -47,11 +49,40 @@ describe("openFleetSocket", () => {
 
   it("reports a wrong token once and does not try again", async () => {
     const backend = await startBackend();
-    const dashboard = openDashboard(backend.dashboardUrl, "wrong");
+    const dashboard = openDashboard(backend.dashboardUrl, { token: "wrong" });
 
     await vi.waitFor(() => expect(dashboard.onRefused).toHaveBeenCalled());
     await wait(1_500); // longer than the first reconnect delay
     expect(dashboard.onRefused).toHaveBeenCalledTimes(1);
+    expect(dashboard.onLost).not.toHaveBeenCalled();
+  });
+
+  it("tries again when its token arrived too late", async () => {
+    const server = await startFakeServer((socket) => socket.close(AUTH_TIMEOUT_CODE));
+    const dashboard = openDashboard(server.url);
+
+    await vi.waitFor(() => expect(server.connections()).toBe(2), 3_000);
+    expect(dashboard.onLost).toHaveBeenCalled();
+    expect(dashboard.onRefused).not.toHaveBeenCalled();
+  });
+
+  it("connects again when the server goes silent without closing", async () => {
+    const server = await startFakeServer((socket) => sendMessage(socket, { type: "auth_ok" }));
+    const dashboard = openDashboard(server.url, { maxSilenceMs: 100 });
+
+    await vi.waitFor(() => expect(server.connections()).toBe(2), 3_000);
+    expect(dashboard.onLost).toHaveBeenCalled();
+  });
+
+  it("stays connected while heartbeats arrive", async () => {
+    const server = await startFakeServer((socket) => {
+      const timer = setInterval(() => sendMessage(socket, { type: "heartbeat" }), 50);
+      socket.on("close", () => clearInterval(timer));
+    });
+    const dashboard = openDashboard(server.url, { maxSilenceMs: 300 });
+
+    await wait(2_000); // longer than the silence and the first reconnect delay together
+    expect(server.connections()).toBe(1);
     expect(dashboard.onLost).not.toHaveBeenCalled();
   });
 

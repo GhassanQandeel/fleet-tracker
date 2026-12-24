@@ -20,13 +20,14 @@ from the running project. **Every client must send its [token](#tokens) first.**
 
 | Field       | Rule                                                                |
 | ----------- | ------------------------------------------------------------------- |
-| `driverId`  | Text with 1 to 64 characters                                        |
+| `driverId`  | Text with 1 to 64 characters, at least one of them visible          |
 | `lat`       | Number from -90 to 90                                               |
 | `lng`       | Number from -180 to 180                                             |
 | `timestamp` | When the driver measured it. At most 60 seconds ahead of the server |
 
 - A location that is not newer than the last one from the same driver is ignored: it is not
-  stored, not broadcast, and no error is sent.
+  stored, not broadcast, and no error is sent. The only exception: the last one is more than 60
+  seconds in the future, because a clock was wrong.
 - An optional `"type": "location"` is also accepted. Unknown fields are ignored.
 
 ## Server to dashboard: snapshot
@@ -86,6 +87,17 @@ It has no trail. The dashboard adds the position to the trail with the same rule
 A driver is offline when more than 10 seconds have passed since `lastSeenAt`. The dashboard
 calculates this and uses `serverTime` to correct its own clock.
 
+## Server to every client: heartbeat
+
+Sent every 2 seconds, to dashboards and drivers:
+
+```json
+{ "type": "heartbeat" }
+```
+
+It only says that the connection still works. A client that gets no message of any type for 6
+seconds should connect again.
+
 ## GET /drivers
 
 Status `200` with a list, or `[]` when there are no drivers:
@@ -120,8 +132,9 @@ A WebSocket expects it in the first message:
 ```
 
 - Correct token: the server answers `{"type":"auth_ok"}`.
-- Wrong token, another first message, or nothing within 5 seconds: the server closes the
-  connection with code `4001`.
+- Wrong token or another first message: the server closes the connection with code `4001`
+  and ignores everything else that the client sends.
+- Nothing within 5 seconds: the server closes the connection with code `4008`.
 
 ## Errors
 
@@ -147,6 +160,8 @@ The client that sent a bad message gets an error, and the connection stays open:
 | `1001` | The server is shutting down     | Yes                              |
 | `1009` | A message was larger than 16 KB | Yes, but not with that message   |
 | `4001` | Wrong or missing token          | No, it would fail again          |
+| `4008` | No token within 5 seconds       | Yes, the network may be slow     |
 
-The server pings every client every 15 seconds and drops those that did not answer the last
-ping. Browsers and WebSocket libraries answer automatically.
+The server drops a client without a code when it does not answer three pings in a row, or when
+more than 10 MB of messages wait for it. Browsers and WebSocket libraries answer pings by
+themselves.

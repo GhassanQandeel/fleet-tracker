@@ -1,11 +1,11 @@
 import { createServer, type Server } from "node:http";
+import { HEARTBEAT_MS } from "@fleet/shared";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { Config } from "./config.js";
 import { createHttpApp } from "./http/routes.js";
 import type { DriverStore } from "./store/driverStore.js";
 import { DashboardHub } from "./ws/dashboardHub.js";
 import { handleDriverMessage } from "./ws/driverHandler.js";
-import { startHeartbeat } from "./ws/heartbeat.js";
 import { send } from "./ws/send.js";
 import { startSession } from "./ws/session.js";
 
@@ -26,12 +26,12 @@ export interface FleetServer {
 
 /** Connects the REST API and both WebSocket endpoints to one HTTP server. */
 export function createFleetServer(options: FleetServerOptions): FleetServer {
-  const { store, driverToken, dashboardToken, authTimeoutMs = 5_000, heartbeatMs = 15_000 } = options;
+  const { store, driverToken, dashboardToken } = options;
+  const { authTimeoutMs = 5_000, heartbeatMs = HEARTBEAT_MS } = options;
 
   const hub = new DashboardHub(store);
   const httpServer = createServer(createHttpApp(store, dashboardToken));
   const wsServer = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
-  startHeartbeat(wsServer, heartbeatMs);
 
   const endpoints = new Map<string, (socket: WebSocket) => void>([
     [
@@ -40,6 +40,7 @@ export function createFleetServer(options: FleetServerOptions): FleetServer {
         startSession(socket, {
           token: driverToken,
           authTimeoutMs,
+          heartbeatMs,
           onMessage: (message) => {
             handleDriverMessage(socket, message, store, hub).catch(logError);
           },
@@ -51,6 +52,7 @@ export function createFleetServer(options: FleetServerOptions): FleetServer {
         startSession(socket, {
           token: dashboardToken,
           authTimeoutMs,
+          heartbeatMs,
           onReady: () => {
             hub.add(socket).catch(logError);
           },
@@ -77,7 +79,6 @@ export function createFleetServer(options: FleetServerOptions): FleetServer {
     wsServer.handleUpgrade(request, tcpSocket, head, (socket) => {
       // Without an error listener, one bad client would crash the process.
       socket.on("error", (error) => console.warn(`${path}: ${error.message}`));
-      wsServer.emit("connection", socket, request);
       startEndpoint(socket);
     });
   });
@@ -86,6 +87,7 @@ export function createFleetServer(options: FleetServerOptions): FleetServer {
     return new Promise((resolve) => {
       const forceClose = setTimeout(() => {
         for (const socket of wsServer.clients) socket.terminate();
+        httpServer.closeAllConnections();
       }, CLOSE_GRACE_MS);
 
       httpServer.close(() => {

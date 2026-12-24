@@ -13,7 +13,10 @@
 | Everything is restarted       | Drivers and trails are still there                                                           | The backend loads them from Redis                                               |
 | A client sends a bad message  | The client gets an error message                                                             | Ignores the message and keeps the connection open                               |
 | An old location arrives late  | Nothing. The marker never jumps back                                                         | Ignores every location that is not newer than the last one                      |
-| A client disappears silently  | A driver turns gray, as with a lost signal                                                   | The heartbeat closes the connection after 15 to 30 seconds                      |
+| A client disappears silently  | A driver turns gray, as with a lost signal                                                   | The backend drops it after three pings without an answer, 6 to 8 seconds        |
+| A connection dies silently    | "Reconnecting" after 6 seconds                                                               | Dashboards and drivers miss the heartbeat and connect again                     |
+| A token arrives too late      | "Reconnecting" for a moment                                                                  | Closes the connection after 5 seconds. The client tries again                   |
+| A client never reads          | Nothing                                                                                      | Drops it before the waiting messages fill the backend's memory                  |
 | The token is wrong            | The page says "Wrong token". The simulator stops with an error. `GET /drivers` answers `401` | Closes the connection. The client does not try again, because it would not help |
 
 **Connecting again:** clients wait 1, 2, 4, 8 and then always 10 seconds between tries.
@@ -43,6 +46,23 @@ docker-compose start backend
 ```
 
 After a few seconds, the page says "Live" again. You do not need to refresh it.
+
+### The backend hangs
+
+This is different from stopping: the connections stay open, but nothing answers any more.
+
+```
+docker-compose pause backend
+```
+
+After 6 seconds, the page notices the silence and says "Reconnecting". Nobody is marked
+offline, because the page cannot know.
+
+```
+docker-compose unpause backend
+```
+
+After a few seconds, the page says "Live" again.
 
 ### Redis stops
 
@@ -88,8 +108,9 @@ driver.onmessage = (event) => console.log(event.data);
 driver.onopen = () => driver.send(JSON.stringify({ type: "auth", token: "driver-demo" }));
 ```
 
-The answer `{"type":"auth_ok"}` means that the token is correct. Now send something that is not a
-location. You get an error, and the connection stays open:
+The answer `{"type":"auth_ok"}` means that the token is correct. The `heartbeat` every 2 seconds
+only says that the connection works. Now send something that is not a location. You get an error,
+and the connection stays open:
 
 ```js
 driver.send("hello");

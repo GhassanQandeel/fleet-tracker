@@ -58,6 +58,6 @@ The tests need no Docker and no Redis. To test one folder, add its name, for exa
 | Port 8080 is already in use                 | Set another `WEB_PORT`                                                                 |
 | The page says "Wrong token"                 | The page is older than the token. Refresh it. Without Docker, restart the frontend     |
 | `/drivers` says "Wrong or missing token"    | It needs the dashboard token. The [README](../README.md#how-it-works) has the command  |
-| Your own driver is closed with code `4001`  | It must send the driver token first. See [Tokens](CONTRACT.md#tokens)                  |
+| Your driver is closed with `4001` or `4008` | It must send the driver token first. See [Tokens](CONTRACT.md#tokens)                  |
 | Old drivers stay in the list as offline     | They are saved for 24 hours. `docker-compose down -v` deletes them                     |
 | `ws proxy error` in the frontend's terminal | The backend is not running, or was restarted. The page connects again by itself        |

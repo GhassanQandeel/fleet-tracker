@@ -102,6 +102,8 @@ describe("invalid locations", () => {
     ["lng below -180", { ...location, lng: -180.1 }],
     ["lat sent as text", { ...location, lat: "31.95" }],
     ["empty driverId", { ...location, driverId: "" }],
+    ["driverId with only spaces", { ...location, driverId: "   " }],
+    ["invisible driverId", { ...location, driverId: "\u200b" }],
     ["driverId over 64 characters", { ...location, driverId: "a".repeat(65) }],
     ["missing timestamp", { driverId: "driver-1", lat: 1, lng: 1 }],
     ["wrong type", { ...location, type: "auth" }],
@@ -142,6 +144,14 @@ describe("timestamps", () => {
     expect(await applyLocation(store, { ...location, timestamp: limit }, NOW)).toMatchObject({
       status: "accepted",
     });
+  });
+
+  it("continues when the saved time is wrong, because a clock was far ahead", async () => {
+    const wrongNow = NOW + 5 * 60 * 60 * 1000;
+    await applyLocation(store, { ...location, timestamp: wrongNow }, wrongNow);
+
+    expect(await applyLocation(store, location, NOW)).toMatchObject({ status: "accepted" });
+    expect(await store.getAll()).toEqual([{ ...location, lastSeenAt: NOW }]);
   });
 
   it("keeps the newest location when two updates arrive together", async () => {

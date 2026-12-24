@@ -4,7 +4,7 @@ import { defineConfig, loadEnv } from "vite";
 const ENV_DIR = "..";
 
 export default defineConfig(({ mode }) => {
-  const { PORT = "3000" } = loadEnv(mode, ENV_DIR, "PORT");
+  const port = loadEnv(mode, ENV_DIR, "PORT").PORT || "3000";
 
   return {
     plugins: [react()],
@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
     envPrefix: "DASHBOARD_",
     server: {
       // The page always talks to its own address, as it will behind Nginx.
-      proxy: { "/ws": { target: `http://localhost:${PORT}`, ws: true } },
+      proxy: { "/ws": { target: `http://localhost:${port}`, ws: true } },
     },
   };
 });

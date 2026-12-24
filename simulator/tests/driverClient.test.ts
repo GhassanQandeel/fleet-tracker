@@ -1,9 +1,10 @@
 import { setTimeout as wait } from "node:timers/promises";
-import { distanceBetween, offsetPoint } from "@fleet/shared";
+import { AUTH_TIMEOUT_CODE, distanceBetween, offsetPoint } from "@fleet/shared";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { DriverClient, type DriverClientOptions } from "../src/driverClient.js";
 import { RoutePath } from "../src/routePath.js";
 import { Vehicle } from "../src/vehicle.js";
+import { sendMessage, startFakeServer } from "../../backend/tests/helpers/fakeServer.js";
 import { startBackend, tokens } from "../../backend/tests/helpers/startBackend.js";
 
 const start = { lat: 31.905, lng: 35.204 };
@@ -52,6 +53,33 @@ describe("DriverClient", () => {
     await wait(1_500); // longer than the first reconnect delay
     expect(onAuthFailed).toHaveBeenCalledTimes(1);
     expect(await backend.getDrivers()).toEqual([]);
+  });
+
+  it("tries again when its token arrived too late", async () => {
+    const server = await startFakeServer((socket) => socket.close(AUTH_TIMEOUT_CODE));
+    const onAuthFailed = vi.fn();
+    startDriver({ url: server.url, onAuthFailed });
+
+    await vi.waitFor(() => expect(server.connections()).toBe(2), 3_000);
+    expect(onAuthFailed).not.toHaveBeenCalled();
+  });
+
+  it("connects again when the server goes silent without closing", async () => {
+    const server = await startFakeServer((socket) => sendMessage(socket, { type: "auth_ok" }));
+    startDriver({ url: server.url, maxSilenceMs: 100 });
+
+    await vi.waitFor(() => expect(server.connections()).toBe(2), 3_000);
+  });
+
+  it("stays connected while heartbeats arrive", async () => {
+    const server = await startFakeServer((socket) => {
+      const timer = setInterval(() => sendMessage(socket, { type: "heartbeat" }), 50);
+      socket.on("close", () => clearInterval(timer));
+    });
+    startDriver({ url: server.url, maxSilenceMs: 300 });
+
+    await wait(2_000); // longer than the silence and the first reconnect delay together
+    expect(server.connections()).toBe(1);
   });
 
   it("comes back by itself after the backend restarts", async () => {
