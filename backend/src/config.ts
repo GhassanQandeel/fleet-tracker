@@ -1,6 +1,8 @@
+import { DEFAULT_DASHBOARD_TOKEN, DEFAULT_DRIVER_TOKEN } from "@fleet/shared";
+
 export interface Config {
   port: number;
-  /** An empty token means authentication is off for that endpoint. */
+  /** The tokens are never empty, because there are defaults. */
   driverToken: string;
   dashboardToken: string;
   /** Empty means drivers are kept only in memory. */
@@ -21,8 +23,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 
   return {
     port,
-    driverToken: env.DRIVER_TOKEN ?? "",
-    dashboardToken: env.DASHBOARD_TOKEN ?? "",
+    driverToken: env.DRIVER_TOKEN || DEFAULT_DRIVER_TOKEN,
+    dashboardToken: env.DASHBOARD_TOKEN || DEFAULT_DASHBOARD_TOKEN,
     redisUrl,
   };
 }

@@ -29,7 +29,7 @@ export function createFleetServer(options: FleetServerOptions): FleetServer {
   const { store, driverToken, dashboardToken, authTimeoutMs = 5_000, heartbeatMs = 15_000 } = options;
 
   const hub = new DashboardHub(store);
-  const httpServer = createServer(createHttpApp(store));
+  const httpServer = createServer(createHttpApp(store, dashboardToken));
   const wsServer = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
   startHeartbeat(wsServer, heartbeatMs);
 
@@ -58,7 +58,7 @@ export function createFleetServer(options: FleetServerOptions): FleetServer {
             send(socket, {
               type: "error",
               code: "INVALID_MESSAGE",
-              message: "Dashboards can only send an auth message",
+              message: "Dashboards cannot send messages",
             }),
         }),
     ],

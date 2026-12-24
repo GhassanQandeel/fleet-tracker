@@ -1,14 +1,15 @@
+import { DEFAULT_DASHBOARD_TOKEN, DEFAULT_DRIVER_TOKEN } from "@fleet/shared";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
 
 describe("loadConfig", () => {
   it.each([[{}], [{ PORT: "", DRIVER_TOKEN: "", DASHBOARD_TOKEN: "", REDIS_URL: "" }]])(
-    "uses port 3000, no authentication and no Redis for %o",
+    "uses port 3000, the default tokens and no Redis for %o",
     (env) => {
       expect(loadConfig(env)).toEqual({
         port: 3000,
-        driverToken: "",
-        dashboardToken: "",
+        driverToken: DEFAULT_DRIVER_TOKEN,
+        dashboardToken: DEFAULT_DASHBOARD_TOKEN,
         redisUrl: "",
       });
     },

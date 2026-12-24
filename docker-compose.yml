@@ -22,6 +22,7 @@ services:
     pull_policy: build
     environment:
       PORT: 3000
+      # Empty means the default token, in shared/src/defaultTokens.ts.
       DRIVER_TOKEN: ${DRIVER_TOKEN:-}
       DASHBOARD_TOKEN: ${DASHBOARD_TOKEN:-}
       REDIS_URL: redis://redis:6379

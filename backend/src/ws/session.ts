@@ -3,7 +3,6 @@ import type { WebSocket } from "ws";
 import { send } from "./send.js";
 
 export interface SessionOptions {
-  /** An empty token means authentication is off. */
   token: string;
   authTimeoutMs: number;
   /** Called once, when the client is allowed in. */
@@ -17,15 +16,15 @@ export function startSession(socket: WebSocket, options: SessionOptions): void {
   const { token, authTimeoutMs, onReady, onMessage } = options;
   const reject = () => socket.close(AUTH_FAILED_CODE, "Authentication failed");
 
-  let allowed = token === "";
-  const authTimer = allowed ? undefined : setTimeout(reject, authTimeoutMs);
+  let allowed = false;
+  const authTimer = setTimeout(reject, authTimeoutMs);
   socket.on("close", () => clearTimeout(authTimer));
 
   socket.on("message", (data) => {
     const message = parseJson(data.toString());
-    const auth = authMessageSchema.safeParse(message);
 
     if (!allowed) {
+      const auth = authMessageSchema.safeParse(message);
       if (!auth.success || auth.data.token !== token) {
         reject();
         return;
@@ -37,14 +36,10 @@ export function startSession(socket: WebSocket, options: SessionOptions): void {
       return;
     }
 
-    if (auth.success) {
-      send(socket, { type: "auth_ok" });
-    } else if (message === undefined) {
+    if (message === undefined) {
       send(socket, { type: "error", code: "INVALID_JSON", message: "Message is not valid JSON" });
     } else {
       onMessage(message);
     }
   });
-
-  if (allowed) onReady?.();
 }
