@@ -20,13 +20,14 @@ from the running project. **Every client must send its [token](#tokens) first.**
 
 | Field       | Rule                                                                |
 | ----------- | ------------------------------------------------------------------- |
-| `driverId`  | Text with 1 to 64 characters                                        |
+| `driverId`  | Text with 1 to 64 characters, at least one of them visible          |
 | `lat`       | Number from -90 to 90                                               |
 | `lng`       | Number from -180 to 180                                             |
 | `timestamp` | When the driver measured it. At most 60 seconds ahead of the server |
 
 - A location that is not newer than the last one from the same driver is ignored: it is not
-  stored, not broadcast, and no error is sent.
+  stored, not broadcast, and no error is sent. The only exception: the last one is more than 60
+  seconds in the future, because a clock was wrong.
 - An optional `"type": "location"` is also accepted. Unknown fields are ignored.
 
 ## Server to dashboard: snapshot
