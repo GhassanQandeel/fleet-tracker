@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { location, startServer } from "./helpers/testServer.js";
 
 describe("connections", () => {
@@ -49,6 +49,19 @@ describe("connections", () => {
     expect(await dead.closed).toBe(1006);
     expect(healthy.socket.readyState).toBe(healthy.socket.OPEN);
   });
+
+  it("drops a client that never reads its messages", async () => {
+    const { connectDriver, httpUrl } = await startServer();
+    const client = await connectDriver();
+    client.socket.pause();
+    // Every bad message gets an answer, together about 30 MB.
+    for (let i = 0; i < 100_000; i++) client.send({});
+    await vi.waitUntil(() => client.socket.bufferedAmount === 0, 10_000);
+
+    client.socket.resume();
+    expect(await client.closed).toBe(1006);
+    expect((await fetch(`${httpUrl}/health`)).status).toBe(200);
+  }, 15_000);
 
   it("closes an oversized message with 1009 and keeps running", async () => {
     const { httpUrl, connectDriver } = await startServer();

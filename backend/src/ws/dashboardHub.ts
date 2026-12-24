@@ -1,7 +1,7 @@
 import type { ServerMessage } from "@fleet/shared";
 import { WebSocket } from "ws";
 import type { DriverStore } from "../store/driverStore.js";
-import { send } from "./send.js";
+import { send, sendText } from "./send.js";
 
 /** Keeps the connected dashboards and sends them updates. */
 export class DashboardHub {
@@ -20,9 +20,7 @@ export class DashboardHub {
   }
 
   broadcast(message: ServerMessage): void {
-    const data = JSON.stringify(message);
-    for (const socket of this.dashboards) {
-      socket.send(data);
-    }
+    const text = JSON.stringify(message);
+    for (const socket of this.dashboards) sendText(socket, text);
   }
 }
