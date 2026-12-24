@@ -1,5 +1,6 @@
 import {
   AUTH_FAILED_CODE,
+  MAX_SILENCE_MS,
   parseJson,
   randomBetween,
   reconnectDelay,
@@ -9,8 +10,6 @@ import {
 import { WebSocket } from "ws";
 import type { Vehicle } from "./vehicle.js";
 
-const CONNECT_TIMEOUT_MS = 5_000;
-
 export interface DriverClientOptions {
   driverId: string;
   url: string;
@@ -19,6 +18,8 @@ export interface DriverClientOptions {
   onAuthFailed: () => void;
   /** Time until the next location. Tests use a shorter one. */
   nextSendDelay?: () => number;
+  /** Time without any message until it connects again. Tests use a shorter one. */
+  maxSilenceMs?: number;
 }
 
 /** One driver's phone: reports the vehicle's location and stays connected. */
@@ -30,6 +31,7 @@ export class DriverClient {
   private failedAttempts = 0;
   private sendTimer?: NodeJS.Timeout;
   private reconnectTimer?: NodeJS.Timeout;
+  private silenceTimer?: NodeJS.Timeout;
   private signalTimer?: NodeJS.Timeout;
 
   constructor(private readonly options: DriverClientOptions) {}
@@ -43,6 +45,7 @@ export class DriverClient {
     this.stopped = true;
     clearTimeout(this.sendTimer);
     clearTimeout(this.reconnectTimer);
+    clearTimeout(this.silenceTimer);
     clearTimeout(this.signalTimer);
     this.socket?.close();
   }
@@ -60,8 +63,9 @@ export class DriverClient {
   }
 
   private connect(): void {
-    const socket = new WebSocket(this.options.url, { handshakeTimeout: CONNECT_TIMEOUT_MS });
+    const socket = new WebSocket(this.options.url);
     this.socket = socket;
+    this.restartSilenceTimer();
 
     socket.on("open", () => {
       socket.send(JSON.stringify({ type: "auth", token: this.options.token }));
@@ -72,7 +76,15 @@ export class DriverClient {
     socket.on("error", () => {});
   }
 
+  /** A connection can die without a "close" event. Then only the silence shows it. */
+  private restartSilenceTimer(): void {
+    const { maxSilenceMs = MAX_SILENCE_MS } = this.options;
+    clearTimeout(this.silenceTimer);
+    this.silenceTimer = setTimeout(() => this.socket?.terminate(), maxSilenceMs);
+  }
+
   private handleMessage(text: string): void {
+    this.restartSilenceTimer();
     const { data: message } = serverMessageSchema.safeParse(parseJson(text));
     if (message?.type === "auth_ok") {
       this.log("connected");
@@ -86,6 +98,7 @@ export class DriverClient {
 
   private handleClose(code: number): void {
     this.ready = false;
+    clearTimeout(this.silenceTimer);
     if (this.stopped) return;
     if (code === AUTH_FAILED_CODE) {
       this.options.onAuthFailed();

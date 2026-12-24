@@ -1,6 +1,12 @@
 import type { AddressInfo } from "node:net";
+import type { ServerMessage } from "@fleet/shared";
 import { onTestFinished } from "vitest";
 import { WebSocketServer, type WebSocket } from "ws";
+
+/** Sends one message, already as the JSON text that clients expect. */
+export function sendMessage(socket: WebSocket, message: ServerMessage): void {
+  socket.send(JSON.stringify(message));
+}
 
 /**
  * Behaves as the test says, for problems that the real backend does not cause on
