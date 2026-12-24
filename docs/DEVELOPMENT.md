@@ -1,0 +1,59 @@
+# Development
+
+> This page answers: **how do I change the settings, and how do I work on the code?**
+
+## Settings
+
+Everything works without settings. To change them, copy `.env.example` to `.env` and edit
+it. Then run `docker-compose up` again.
+
+| Setting           | Default                         | Purpose                                                |
+| ----------------- | ------------------------------- | ------------------------------------------------------ |
+| `WEB_PORT`        | `8080`                          | Port of the dashboard, only with Docker                |
+| `DRIVER_COUNT`    | `5`                             | Simulated drivers, from 1 to 100                       |
+| `DRIVER_TOKEN`    | empty                           | Token for drivers. Empty means off                     |
+| `DASHBOARD_TOKEN` | empty                           | Token for dashboards. Empty means off                  |
+| `PORT`            | `3000`                          | Port of the backend, only without Docker               |
+| `BACKEND_WS_URL`  | `ws://localhost:3000/ws/driver` | Where the simulator sends to, only without Docker      |
+| `REDIS_URL`       | empty                           | Redis, only without Docker. Empty means only in memory |
+
+## Run it without Docker
+
+You need Node.js 22.12 or newer.
+
+```
+npm install
+```
+
+Start each part in its own terminal, the backend first:
+
+```
+npm run start:backend
+npm run start:simulator
+npm run start:frontend
+```
+
+Open http://localhost:5173. Changes in `frontend/src` appear at once. After a change in
+another folder, restart the parts that use it. The raw data is at
+http://localhost:3000/drivers.
+
+## Test it
+
+```
+npm run typecheck
+npm test
+```
+
+The tests need no Docker and no Redis. To test one folder, add its name, for example
+`npm test -w backend`.
+
+## Common problems
+
+| Problem                                     | Solution                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `docker-compose` is not found               | Use `docker compose`, with a space. If you just installed Docker, restart the terminal |
+| Docker cannot connect to its "daemon"       | Start Docker Desktop and wait until it is ready                                        |
+| Port 8080 is already in use                 | Set another `WEB_PORT`                                                                 |
+| The page says "Wrong token"                 | The page is older than the token. Refresh it. Without Docker, restart the frontend     |
+| Old drivers stay in the list as offline     | They are saved for 24 hours. `docker-compose down -v` deletes them                     |
+| `ws proxy error` in the frontend's terminal | The backend is not running, or was restarted. The page connects again by itself        |

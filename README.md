@@ -17,7 +17,7 @@ docker-compose up
 When the logs show `driver-1: connected`, open **http://localhost:8080**. The
 first start takes a minute or two, because it builds the images. If
 `docker-compose` is not found, use `docker compose` with a space. If port 8080
-is already in use, change `WEB_PORT` in the [settings](#settings).
+is already in use, change `WEB_PORT` in the [settings](docs/DEVELOPMENT.md#settings).
 
 Press Ctrl+C to stop. `docker-compose down` also removes the containers, but keeps
 the saved drivers. `docker-compose down -v` deletes those too.
@@ -55,44 +55,8 @@ One `Dockerfile` builds the three images of this project, because all of them ne
 
 ## Development
 
-To work on the code without Docker, you need Node.js 22.12 or newer.
-
-```
-npm install
-npm run typecheck
-npm test
-```
-
-Start each part in its own terminal:
-
-```
-npm run start:backend
-npm run start:simulator
-npm run start:frontend
-```
-
-Open http://localhost:5173 to see the drivers move. The raw data is at
-http://localhost:3000/drivers.
-
-## Settings
-
-Everything works without settings. To change them, copy `.env.example` to `.env`,
-edit it and run `docker-compose up` again.
-
-| Setting           | Default                         | Purpose                              |
-| ----------------- | ------------------------------- | ------------------------------------ |
-| `WEB_PORT`        | `8080`                          | Dashboard port, only with Docker     |
-| `DRIVER_COUNT`    | `5`                             | Simulated drivers, from 1 to 100     |
-| `DRIVER_TOKEN`    | empty                           | Driver token, off when empty         |
-| `DASHBOARD_TOKEN` | empty                           | Dashboard token, off when empty      |
-| `PORT`            | `3000`                          | Backend port, only without Docker    |
-| `BACKEND_WS_URL`  | `ws://localhost:3000/ws/driver` | Backend address, only without Docker |
-| `REDIS_URL`       | empty                           | Redis address, only without Docker   |
-
-Without Docker, an empty `REDIS_URL` means drivers are only kept in memory.
-
-Anyone who can open the dashboard can read its token. That is why it is separate
-from the driver token: it only allows watching, not sending locations.
+Settings, tests and running without Docker are in the
+[development guide](docs/DEVELOPMENT.md).
 
 ## How the dashboard behaves
 
