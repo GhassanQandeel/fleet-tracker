@@ -146,6 +146,14 @@ describe("timestamps", () => {
     });
   });
 
+  it("continues when the saved time is wrong, because a clock was far ahead", async () => {
+    const wrongNow = NOW + 5 * 60 * 60 * 1000;
+    await applyLocation(store, { ...location, timestamp: wrongNow }, wrongNow);
+
+    expect(await applyLocation(store, location, NOW)).toMatchObject({ status: "accepted" });
+    expect(await store.getAll()).toEqual([{ ...location, lastSeenAt: NOW }]);
+  });
+
   it("keeps the newest location when two updates arrive together", async () => {
     const newer = { ...location, timestamp: location.timestamp + 10 };
 
