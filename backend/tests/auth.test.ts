@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { location, startServer } from "./helpers/testServer.js";
 
 const tokens = { driverToken: "driver-secret", dashboardToken: "dashboard-secret" };
+const bearer = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
 
 describe("with authentication on", () => {
   it("lets clients in with the correct token", async () => {
@@ -29,7 +30,8 @@ describe("with authentication on", () => {
     client.send(message);
 
     expect(await client.closed).toBe(4001);
-    expect(await (await fetch(`${httpUrl}/drivers`)).json()).toEqual([]);
+    const response = await fetch(`${httpUrl}/drivers`, bearer(tokens.dashboardToken));
+    expect(await response.json()).toEqual([]);
   });
 
   it("closes with 4001 when no auth message arrives in time", async () => {
@@ -62,6 +64,41 @@ describe("with authentication on", () => {
 
     waiting.send({ type: "auth", token: tokens.dashboardToken });
     expect(await waiting.next()).toEqual({ type: "auth_ok" });
+  });
+
+  it("returns the drivers for the dashboard token", async () => {
+    const { httpUrl, connect } = await startServer({ ...tokens, driverToken: "" });
+    const dashboard = await connect("/ws/dashboard");
+    dashboard.send({ type: "auth", token: tokens.dashboardToken });
+    await dashboard.next();
+    await dashboard.next();
+    const driver = await connect("/ws/driver");
+    driver.send(location("driver-1"));
+    await dashboard.next();
+
+    const response = await fetch(`${httpUrl}/drivers`, bearer(tokens.dashboardToken));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject([{ driverId: "driver-1" }]);
+  });
+
+  it.each([
+    ["no token", {}],
+    ["a wrong token", bearer("wrong")],
+    ["the driver token", bearer(tokens.driverToken)],
+    ["the token without Bearer", { headers: { Authorization: tokens.dashboardToken } }],
+  ])("does not return the drivers for %s", async (_name, request) => {
+    const { httpUrl } = await startServer(tokens);
+    const response = await fetch(`${httpUrl}/drivers`, request);
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("WWW-Authenticate")).toBe("Bearer");
+    expect(await response.json()).toEqual({ error: "Wrong or missing token" });
+  });
+
+  it("needs no token for the health check", async () => {
+    const { httpUrl } = await startServer(tokens);
+
+    expect((await fetch(`${httpUrl}/health`)).status).toBe(200);
   });
 });
 
