@@ -38,7 +38,7 @@ More of these are in [What can fail](docs/FAILURES.md#try-it-yourself).
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
   simulator["simulator<br>fake drivers"] -->|WebSocket| backend["backend<br>checks, saves, broadcasts"]
   backend --> redis[("redis<br>saved drivers")]
   backend <-->|WebSocket| frontend["frontend<br>Nginx and the page"]
