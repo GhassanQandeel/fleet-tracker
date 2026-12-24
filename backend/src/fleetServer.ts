@@ -87,6 +87,7 @@ export function createFleetServer(options: FleetServerOptions): FleetServer {
     return new Promise((resolve) => {
       const forceClose = setTimeout(() => {
         for (const socket of wsServer.clients) socket.terminate();
+        httpServer.closeAllConnections();
       }, CLOSE_GRACE_MS);
 
       httpServer.close(() => {

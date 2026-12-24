@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { connect } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import { location, startServer } from "./helpers/testServer.js";
 
@@ -77,6 +79,16 @@ describe("connections", () => {
 
     await expect(connect(path)).rejects.toThrow("404");
     expect((await fetch(`${httpUrl}/health`)).status).toBe(200);
+  });
+
+  it("shuts down although a client connected and never sent anything", async () => {
+    const { server, httpUrl } = await startServer();
+    const silent = connect(Number(new URL(httpUrl).port), "127.0.0.1");
+    await once(silent, "connect");
+
+    await server.close();
+
+    expect(server.httpServer.listening).toBe(false);
   });
 
   it("closes clients with 1001 when the server shuts down", async () => {
