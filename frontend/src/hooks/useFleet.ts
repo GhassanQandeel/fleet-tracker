@@ -1,3 +1,4 @@
+import { DEFAULT_DASHBOARD_TOKEN } from "@fleet/shared";
 import { useEffect, useReducer } from "react";
 import { fleetReducer, initialFleetState, type FleetState } from "../state/fleetReducer";
 import { openFleetSocket } from "./fleetSocket";
@@ -10,7 +11,7 @@ export function useFleet(): FleetState {
     () =>
       openFleetSocket({
         url: dashboardUrl(),
-        token: import.meta.env.DASHBOARD_TOKEN ?? "",
+        token: import.meta.env.DASHBOARD_TOKEN || DEFAULT_DASHBOARD_TOKEN,
         onMessage: (message) =>
           dispatch({ type: "message_received", message, receivedAt: Date.now() }),
         onLost: () => dispatch({ type: "connection_lost" }),

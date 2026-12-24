@@ -23,6 +23,7 @@ services:
     environment:
       PORT: 3000
       DRIVER_TOKEN: ${DRIVER_TOKEN:-}
+      # Empty means the default token, in shared/src/dashboardToken.ts.
       DASHBOARD_TOKEN: ${DASHBOARD_TOKEN:-}
       REDIS_URL: redis://redis:6379
     depends_on:
