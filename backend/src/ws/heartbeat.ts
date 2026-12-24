@@ -1,28 +1,25 @@
-import type { WebSocket, WebSocketServer } from "ws";
+import type { WebSocket } from "ws";
+import { send } from "./send.js";
+
+const MAX_MISSED_PINGS = 3;
 
 /**
- * Pings every client on an interval and drops those that did not answer the
- * previous ping. Without this, a client that lost its network without closing
- * the connection would stay connected for a long time.
+ * Finds dead connections, for both sides. The backend pings the client and drops
+ * it after three pings without an answer. The client also gets a message, because
+ * a web page cannot see pings. When the messages stop, the client connects again.
  */
-export function startHeartbeat(server: WebSocketServer, intervalMs: number): void {
-  const alive = new WeakSet<WebSocket>();
-
-  server.on("connection", (socket) => {
-    alive.add(socket);
-    socket.on("pong", () => alive.add(socket));
-  });
+export function startHeartbeat(socket: WebSocket, intervalMs: number): void {
+  let missedPings = 0;
+  socket.on("pong", () => (missedPings = 0));
 
   const timer = setInterval(() => {
-    for (const socket of server.clients) {
-      if (!alive.has(socket)) {
-        socket.terminate();
-        continue;
-      }
-      alive.delete(socket);
-      socket.ping();
+    if (missedPings === MAX_MISSED_PINGS) {
+      socket.terminate();
+      return;
     }
+    missedPings += 1;
+    socket.ping();
+    send(socket, { type: "heartbeat" });
   }, intervalMs);
-
-  server.on("close", () => clearInterval(timer));
+  socket.on("close", () => clearInterval(timer));
 }

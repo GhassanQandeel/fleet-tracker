@@ -30,8 +30,18 @@ describe("connections", () => {
     expect(await getDrivers()).toMatchObject([{ driverId: "driver-1" }]);
   });
 
+  it("sends a heartbeat to dashboards and drivers", async () => {
+    const { connectDriver, connectDashboard } = await startServer({ heartbeatMs: 50 });
+    const dashboard = await connectDashboard();
+    const driver = await connectDriver();
+
+    expect(await dashboard.next()).toMatchObject({ type: "snapshot" });
+    expect(await dashboard.next()).toEqual({ type: "heartbeat" });
+    expect(await driver.next()).toEqual({ type: "heartbeat" });
+  });
+
   it("drops a client that stops answering pings and keeps the others", async () => {
-    const { connectDriver, connectDashboard } = await startServer({ heartbeatMs: 100 });
+    const { connectDriver, connectDashboard } = await startServer({ heartbeatMs: 50 });
     const healthy = await connectDashboard();
     const dead = await connectDriver({ autoPong: false });
 
