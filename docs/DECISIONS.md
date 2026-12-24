@@ -53,6 +53,14 @@ Each part says what I chose, why, what else was possible, and what the choice co
 - **The cost:** `GET /drivers` does not say who is offline. It gives `lastSeenAt`, so a
   client can decide.
 
+## Heartbeat: a message of its own
+
+- **Why:** when a connection dies silently, the page would still say "Live" while all drivers
+  turn gray. The heartbeat shows the page that the connection is the problem, not the drivers.
+- **Instead of:** only WebSocket pings. The backend uses them to find dead clients, but a
+  browser hides them from the page.
+- **The cost:** one small message every 2 seconds for each client.
+
 ## Trails: sent once, then continued by the page
 
 - **Why:** a trail can have 100 points. A new dashboard gets all trails once. After that,

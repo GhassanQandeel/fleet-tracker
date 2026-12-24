@@ -15,7 +15,7 @@ The parts of the project are in the [diagram in the README](../README.md#how-it-
 | **Broadcast** | Sending one update to every open dashboard                                    |
 | **Trail**     | The line behind a driver that shows where it has been                         |
 | **Token**     | A shared password that every driver and every dashboard sends first           |
-| **Heartbeat** | A short "are you there?" every 15 seconds. It finds connections that are dead |
+| **Heartbeat** | A short "I am still here" every 2 seconds. It finds connections that are dead |
 
 ## The journey of one location
 
@@ -69,6 +69,17 @@ seconds**.
 - The page uses the backend's clock, so a wrong clock on your computer does not matter.
 - When the page itself loses its connection, it stops checking. It cannot know who is
   offline, so it says "Reconnecting" and keeps the last known positions.
+
+## When is a connection dead?
+
+A connection can die without anyone being told, for example when a phone leaves the network.
+Both sides check for this:
+
+- The backend sends every client a heartbeat every 2 seconds. A dashboard or driver that hears
+  nothing for **6 seconds** connects again. This is less than the 10 seconds above, so the page
+  says "Reconnecting" before it could show all drivers as offline by mistake.
+- The backend also pings every client. It drops a client that does not answer three times in a
+  row.
 
 ## How trails work
 

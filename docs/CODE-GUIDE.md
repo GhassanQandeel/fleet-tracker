@@ -58,7 +58,7 @@ The three apps do not use each other's code. They only share the messages and ru
 | [`ws/driverHandler.ts`](../backend/src/ws/driverHandler.ts)               | Passes an accepted location on to the dashboards          |
 | [`ws/dashboardHub.ts`](../backend/src/ws/dashboardHub.ts)                 | Knows the open dashboards, sends the snapshot and updates |
 | [`ws/heartbeat.ts`](../backend/src/ws/heartbeat.ts)                       | Finds and closes connections that are dead                |
-| [`ws/send.ts`](../backend/src/ws/send.ts)                                 | Sends one message                                         |
+| [`ws/send.ts`](../backend/src/ws/send.ts)                                 | Sends one message, and drops clients that never read      |
 | [`store/driverStore.ts`](../backend/src/store/driverStore.ts)             | What a store must be able to do                           |
 | [`store/memoryDriverStore.ts`](../backend/src/store/memoryDriverStore.ts) | Keeps drivers and trails in memory                        |
 | [`store/redisDriverStore.ts`](../backend/src/store/redisDriverStore.ts)   | The same, plus a copy in Redis                            |
@@ -112,6 +112,7 @@ it tests, or of the behavior, like `auth.test.ts`.
 - Rules, such as trails or the offline rule, are tested alone.
 - Connections are tested with a **real backend** and **real WebSockets**, also in the
   simulator and the frontend.
+- The map is tested with the real Leaflet in a simulated browser.
 - Redis is replaced by a small fake, so the tests run without Docker.
 
 ## I want to change...
