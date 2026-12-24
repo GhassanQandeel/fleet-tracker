@@ -41,6 +41,7 @@ The three apps do not use each other's code. They only share the messages and ru
 | [`reconnectDelay.ts`](../shared/src/reconnectDelay.ts) | How long to wait before connecting again            |
 | [`parseJson.ts`](../shared/src/parseJson.ts)           | Reads JSON without crashing on bad text             |
 | [`random.ts`](../shared/src/random.ts)                 | Random numbers that tests can control               |
+| [`dashboardToken.ts`](../shared/src/dashboardToken.ts) | The default dashboard token                         |
 | [`index.ts`](../shared/src/index.ts)                   | Lists what the other apps can use                   |
 
 ## backend
@@ -51,6 +52,7 @@ The three apps do not use each other's code. They only share the messages and ru
 | [`config.ts`](../backend/src/config.ts)                                   | Reads the settings                                        |
 | [`fleetServer.ts`](../backend/src/fleetServer.ts)                         | Connects the web addresses to the code behind them        |
 | [`http/routes.ts`](../backend/src/http/routes.ts)                         | `GET /drivers` and `GET /health`                          |
+| [`http/requireToken.ts`](../backend/src/http/requireToken.ts)             | Checks the token for `GET /drivers`                       |
 | [`domain/applyLocation.ts`](../backend/src/domain/applyLocation.ts)       | Decides if a location is accepted, ignored or invalid     |
 | [`ws/session.ts`](../backend/src/ws/session.ts)                           | Checks the token and reads each message                   |
 | [`ws/driverHandler.ts`](../backend/src/ws/driverHandler.ts)               | Passes an accepted location on to the dashboards          |

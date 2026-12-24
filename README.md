@@ -56,6 +56,13 @@ flowchart TD
 | `ws://localhost:8080/ws/driver`    | Drivers send locations here         |
 | `ws://localhost:8080/ws/dashboard` | Dashboards receive locations here   |
 
+The list of drivers needs the dashboard token, which is `fleet-demo` by default. In Windows
+PowerShell, write `curl.exe` instead of `curl`:
+
+```
+curl -H "Authorization: Bearer fleet-demo" http://localhost:8080/drivers
+```
+
 ## The task
 
 | Required                                                      | Where                                                    |
@@ -67,12 +74,12 @@ flowchart TD
 | Live map, list with last-seen times, offline after 10 seconds | [frontend/src](frontend/src)                             |
 | Everything with one `docker-compose up`                       | [docker-compose.yml](docker-compose.yml)                 |
 
-| Bonus                                       | Where                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------- |
-| Connecting again after a lost connection    | [The backend stops](docs/FAILURES.md#the-backend-stops)             |
-| Redis: drivers and trails survive a restart | [How drivers are saved](docs/HOW-IT-WORKS.md#how-drivers-are-saved) |
-| Trails on the map                           | [How trails work](docs/HOW-IT-WORKS.md#how-trails-work)             |
-| Token for the WebSocket                     | [Tokens](docs/CONTRACT.md#tokens-optional)                          |
+| Bonus                                           | Where                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------- |
+| Connecting again after a lost connection        | [The backend stops](docs/FAILURES.md#the-backend-stops)             |
+| Redis: drivers and trails survive a restart     | [How drivers are saved](docs/HOW-IT-WORKS.md#how-drivers-are-saved) |
+| Trails on the map                               | [How trails work](docs/HOW-IT-WORKS.md#how-trails-work)             |
+| Token for the WebSocket, and for `GET /drivers` | [Tokens](docs/CONTRACT.md#tokens)                                   |
 
 ## Read more
 
@@ -87,7 +94,6 @@ flowchart TD
 
 ## What I would improve with more time
 
-- **Protect `GET /drivers`** with a token. Today only the WebSockets have one.
 - **Real accounts:** a login for users, and one token per driver instead of a shared one.
 - **HTTPS**, so nobody on the way can read locations or tokens.
 - **Several backends** for many more drivers, with Redis passing updates between them.

@@ -102,23 +102,27 @@ Status `200` with a list, or `[]` when there are no drivers:
 ]
 ```
 
-No token is needed, also when the tokens below are on.
+Without the dashboard token, the answer is `401` with `{"error":"Wrong or missing token"}`.
 
-## Tokens (optional)
+## Tokens
 
-`DRIVER_TOKEN` protects `/ws/driver`, and `DASHBOARD_TOKEN` protects `/ws/dashboard`. An
-empty token means that everyone is allowed in.
+| Token             | Protects                           | Default                                |
+| ----------------- | ---------------------------------- | -------------------------------------- |
+| `DASHBOARD_TOKEN` | `/ws/dashboard` and `GET /drivers` | `fleet-demo`                           |
+| `DRIVER_TOKEN`    | `/ws/driver`                       | Empty, which means everyone is allowed |
 
-When the token is on, the first message must be:
+`GET /drivers` expects the token in this header: `Authorization: Bearer fleet-demo`.
+
+A WebSocket expects it in the first message:
 
 ```json
-{ "type": "auth", "token": "driver123" }
+{ "type": "auth", "token": "fleet-demo" }
 ```
 
 - Correct token: the server answers `{"type":"auth_ok"}`.
 - Wrong token, another first message, or nothing within 5 seconds: the server closes the
   connection with code `4001`.
-- When the token is off, the answer is also `auth_ok`, so a client can always send one.
+- When the driver token is off, the answer is also `auth_ok`, so a driver can always send one.
 
 ## Errors
 

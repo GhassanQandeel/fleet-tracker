@@ -4,17 +4,17 @@
 
 ## Overview
 
-| What fails                    | What you see                                                   | What the system does                                                            |
-| ----------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| A driver loses its signal     | After 10 seconds it turns gray and the list says "Offline"     | Waits. When the driver is back, the trail continues with a straight line        |
-| The backend stops             | "Reconnecting". The map keeps the last known positions         | Drivers and dashboards connect again by themselves                              |
-| Redis stops                   | Nothing changes on the map. The backend logs a warning         | Works from memory, and saves everything when Redis is back                      |
-| Redis is missing at the start | The backend logs "Cannot connect to Redis"                     | The backend stops, and Docker starts it again until Redis answers               |
-| Everything is restarted       | Drivers and trails are still there                             | The backend loads them from Redis                                               |
-| A client sends a bad message  | The client gets an error message                               | Ignores the message and keeps the connection open                               |
-| An old location arrives late  | Nothing. The marker never jumps back                           | Ignores every location that is not newer than the last one                      |
-| A client disappears silently  | A driver turns gray, as with a lost signal                     | The heartbeat closes the connection after 15 to 30 seconds                      |
-| The token is wrong            | The page says "Wrong token". The simulator stops with an error | Closes the connection. The client does not try again, because it would not help |
+| What fails                    | What you see                                                                                 | What the system does                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| A driver loses its signal     | After 10 seconds it turns gray and the list says "Offline"                                   | Waits. When the driver is back, the trail continues with a straight line        |
+| The backend stops             | "Reconnecting". The map keeps the last known positions                                       | Drivers and dashboards connect again by themselves                              |
+| Redis stops                   | Nothing changes on the map. The backend logs a warning                                       | Works from memory, and saves everything when Redis is back                      |
+| Redis is missing at the start | The backend logs "Cannot connect to Redis"                                                   | The backend stops, and Docker starts it again until Redis answers               |
+| Everything is restarted       | Drivers and trails are still there                                                           | The backend loads them from Redis                                               |
+| A client sends a bad message  | The client gets an error message                                                             | Ignores the message and keeps the connection open                               |
+| An old location arrives late  | Nothing. The marker never jumps back                                                         | Ignores every location that is not newer than the last one                      |
+| A client disappears silently  | A driver turns gray, as with a lost signal                                                   | The heartbeat closes the connection after 15 to 30 seconds                      |
+| The token is wrong            | The page says "Wrong token". The simulator stops with an error. `GET /drivers` answers `401` | Closes the connection. The client does not try again, because it would not help |
 
 **Connecting again:** clients wait 1, 2, 4, 8 and then always 10 seconds between tries.
 Each wait is up to 20% shorter or longer, so they do not all come back at the same moment.
