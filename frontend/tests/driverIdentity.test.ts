@@ -14,6 +14,8 @@ describe("driver identity", () => {
     ["truck-20251234", "234"],
     ["Ahmad", "AH"],
     ["x", "X"],
+    ["x🚗", "X🚗"],
+    [" Ahmad", "AH"],
   ])("labels %s as %s", (driverId, label) => {
     expect(driverLabel(driverId)).toBe(label);
   });

@@ -21,7 +21,9 @@ export function driverColor(driverId: string): string {
 /** A short label for the marker: "driver-12" gives "12", "Ahmad" gives "AH". */
 export function driverLabel(driverId: string): string {
   const number = driverId.match(/\d{1,3}$/)?.[0];
-  return number ?? driverId.slice(0, 2).toUpperCase();
+  if (number) return number;
+  // [...text] does not cut an emoji in half, as text.slice would.
+  return [...driverId.trim()].slice(0, 2).join("").toUpperCase();
 }
 
 const byName = new Intl.Collator("en", { numeric: true });
