@@ -1,5 +1,5 @@
 import { AUTH_FAILED_CODE, authMessageSchema, parseJson } from "@fleet/shared";
-import type { WebSocket } from "ws";
+import type { RawData, WebSocket } from "ws";
 import { send } from "./send.js";
 
 export interface SessionOptions {
@@ -14,19 +14,19 @@ export interface SessionOptions {
 /** Handles what both endpoints share: authentication and JSON parsing. */
 export function startSession(socket: WebSocket, options: SessionOptions): void {
   const { token, authTimeoutMs, onReady, onMessage } = options;
-  const reject = () => socket.close(AUTH_FAILED_CODE, "Authentication failed");
 
   let allowed = false;
-  const authTimer = setTimeout(reject, authTimeoutMs);
+  const authTimer = setTimeout(refuse, authTimeoutMs);
   socket.on("close", () => clearTimeout(authTimer));
+  socket.on("message", handleMessage);
 
-  socket.on("message", (data) => {
+  function handleMessage(data: RawData): void {
     const message = parseJson(data.toString());
 
     if (!allowed) {
       const auth = authMessageSchema.safeParse(message);
       if (!auth.success || auth.data.token !== token) {
-        reject();
+        refuse();
         return;
       }
       allowed = true;
@@ -41,5 +41,11 @@ export function startSession(socket: WebSocket, options: SessionOptions): void {
     } else {
       onMessage(message);
     }
-  });
+  }
+
+  /** Closing takes a moment. Until then, a client must not be able to guess again. */
+  function refuse(): void {
+    socket.off("message", handleMessage);
+    socket.close(AUTH_FAILED_CODE, "Authentication failed");
+  }
 }
