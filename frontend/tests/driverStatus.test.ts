@@ -1,4 +1,4 @@
-import type { DriverState } from "@fleet/shared";
+import { MAX_SILENCE_MS, type DriverState } from "@fleet/shared";
 import { describe, expect, it } from "vitest";
 import { filterByStatus, formatLastSeen, isOffline } from "../src/state/driverStatus";
 
@@ -13,6 +13,11 @@ describe("isOffline", () => {
     expect(isOffline(seenAgo(0), NOW)).toBe(false);
     expect(isOffline(seenAgo(10_000), NOW)).toBe(false);
     expect(isOffline(seenAgo(10_001), NOW)).toBe(true);
+  });
+
+  it("leaves time to notice a dead connection first", () => {
+    const longestSendDelay = 3_000;
+    expect(isOffline(seenAgo(longestSendDelay + MAX_SILENCE_MS), NOW)).toBe(false);
   });
 });
 
